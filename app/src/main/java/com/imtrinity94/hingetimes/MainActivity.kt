@@ -86,6 +86,7 @@ private fun App(vm: AppViewModel, foldIsVertical: Boolean) {
                     onDiscover = vm::discover,
                     onSubscribe = vm::subscribe,
                     onUnsubscribe = vm::unsubscribe,
+                    onUpdate = vm::updateFeed,
                     onTone = vm::setTone,
                     onRead = { vm.resetDiscover(); screen = "reader" },
                 )

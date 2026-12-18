@@ -2,6 +2,11 @@
 
 All notable changes to The Hinge Times. Newest first.
 
+## 0.1.2 — 2026-12-18
+
+- Edit a subscription: tap Edit next to a source to rename it (the name printed on its pages) or change its feed address, or to unsubscribe.
+- Sources screen: a "Back to the paper" bar at the top; on the folded phone your subscriptions come first and "Add a source" sits below them.
+
 ## 0.1.1 — 2026-12-18
 
 - Header fits narrow screens: on the cover screen the masthead sits on the left with Update and Sources beside it, instead of "Sources" wrapping one letter per line.

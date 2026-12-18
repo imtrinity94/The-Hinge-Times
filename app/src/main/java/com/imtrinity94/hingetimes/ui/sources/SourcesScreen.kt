@@ -66,26 +66,45 @@ fun SourcesScreen(
     onDiscover: (String) -> Unit,
     onSubscribe: (Feed) -> Unit,
     onUnsubscribe: (Feed) -> Unit,
+    onUpdate: (Feed, String, String) -> Unit,
     onTone: (PictureTone) -> Unit,
     onRead: () -> Unit,
 ) {
-    if (spread) {
-        Row(Modifier.fillMaxSize()) {
-            Box(Modifier.weight(1f).fillMaxSize()) { SourceList(feeds, onUnsubscribe, onRead) }
-            VerticalDivider(color = Rule, modifier = Modifier.padding(vertical = 24.dp))
-            Box(Modifier.weight(1f).fillMaxSize()) { AddSource(discover, tone, onDiscover, onSubscribe, onTone) }
+    Column(Modifier.fillMaxSize()) {
+        Row(
+            Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TextButton(onClick = onRead, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text("‹ Back to the paper", fontFamily = Tinos, fontSize = 15.sp, color = Ink, maxLines = 1)
+            }
         }
-    } else {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-            AddSource(discover, tone, onDiscover, onSubscribe, onTone, scroll = false)
-            HorizontalDivider(color = Ink, modifier = Modifier.padding(horizontal = 24.dp))
-            SourceList(feeds, onUnsubscribe, onRead, scroll = false)
+        HorizontalDivider(color = Ink, thickness = 1.dp)
+        if (spread) {
+            Row(Modifier.fillMaxSize()) {
+                Box(Modifier.weight(1f).fillMaxSize()) { SourceList(feeds, onUnsubscribe, onUpdate, onRead) }
+                VerticalDivider(color = Rule, modifier = Modifier.padding(vertical = 24.dp))
+                Box(Modifier.weight(1f).fillMaxSize()) { AddSource(discover, tone, onDiscover, onSubscribe, onTone) }
+            }
+        } else {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                SourceList(feeds, onUnsubscribe, onUpdate, onRead, scroll = false)
+                HorizontalDivider(color = Ink, modifier = Modifier.padding(horizontal = 24.dp))
+                AddSource(discover, tone, onDiscover, onSubscribe, onTone, scroll = false)
+            }
         }
     }
 }
 
 @Composable
-private fun SourceList(feeds: List<Feed>, onUnsubscribe: (Feed) -> Unit, onRead: () -> Unit, scroll: Boolean = true) {
+private fun SourceList(
+    feeds: List<Feed>,
+    onUnsubscribe: (Feed) -> Unit,
+    onUpdate: (Feed, String, String) -> Unit,
+    onRead: () -> Unit,
+    scroll: Boolean = true,
+) {
+    var editing by rememberSaveable { mutableStateOf<String?>(null) }
     val mod = if (scroll) Modifier.fillMaxSize().verticalScroll(rememberScrollState()) else Modifier.fillMaxWidth()
     Column(mod.padding(horizontal = 28.dp, vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -103,13 +122,22 @@ private fun SourceList(feeds: List<Feed>, onUnsubscribe: (Feed) -> Unit, onRead:
             )
         }
         feeds.forEach { f ->
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(f.title, fontFamily = Tinos, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(f.feedUrl.removePrefix("https://").removePrefix("http://"), fontFamily = Tinos, fontSize = 13.sp, color = InkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                TextButton(onClick = { onUnsubscribe(f) }, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text("Remove", fontFamily = Tinos, color = Ink)
+            if (editing == f.feedUrl) {
+                EditSource(
+                    feed = f,
+                    onSave = { title, url -> onUpdate(f, title, url); editing = null },
+                    onRemove = { onUnsubscribe(f); editing = null },
+                    onCancel = { editing = null },
+                )
+            } else {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(f.title, fontFamily = Tinos, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(f.feedUrl.removePrefix("https://").removePrefix("http://"), fontFamily = Tinos, fontSize = 13.sp, color = InkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    TextButton(onClick = { editing = f.feedUrl }, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text("Edit", fontFamily = Tinos, color = Ink)
+                    }
                 }
             }
             HorizontalDivider(color = Rule)
@@ -120,6 +148,38 @@ private fun SourceList(feeds: List<Feed>, onUnsubscribe: (Feed) -> Unit, onRead:
             colors = ButtonDefaults.buttonColors(containerColor = Ink, contentColor = Paper),
             modifier = Modifier.fillMaxWidth().height(52.dp),
         ) { Text("Read today's edition", fontFamily = Tinos, fontSize = 17.sp) }
+    }
+}
+
+@Composable
+private fun EditSource(feed: Feed, onSave: (String, String) -> Unit, onRemove: () -> Unit, onCancel: () -> Unit) {
+    var title by rememberSaveable(feed.feedUrl) { mutableStateOf(feed.title) }
+    var url by rememberSaveable(feed.feedUrl) { mutableStateOf(feed.feedUrl) }
+    val fieldColors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Ink, unfocusedBorderColor = Ink, focusedLabelColor = Ink, cursorColor = Ink)
+    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedTextField(
+            value = title, onValueChange = { title = it }, singleLine = true, shape = square, colors = fieldColors,
+            label = { Text("Name shown on the page", fontFamily = Tinos) }, modifier = Modifier.fillMaxWidth(),
+        )
+        OutlinedTextField(
+            value = url, onValueChange = { url = it }, singleLine = true, shape = square, colors = fieldColors,
+            label = { Text("Feed address", fontFamily = Tinos) },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(
+                onClick = { onSave(title, url) }, shape = square,
+                colors = ButtonDefaults.buttonColors(containerColor = Ink, contentColor = Paper),
+            ) { Text("Save", fontFamily = Tinos) }
+            OutlinedButton(onClick = onCancel, shape = square, border = BorderStroke(1.dp, Ink)) {
+                Text("Cancel", fontFamily = Tinos, color = Ink)
+            }
+            Spacer(Modifier.weight(1f))
+            TextButton(onClick = onRemove, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text("Unsubscribe", fontFamily = Tinos, color = Ink)
+            }
+        }
     }
 }
 

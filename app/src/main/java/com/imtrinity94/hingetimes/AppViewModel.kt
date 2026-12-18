@@ -115,6 +115,29 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         refresh()
     }
 
+    /** Renames a subscription and/or changes its feed address. */
+    fun updateFeed(old: Feed, title: String, feedUrl: String) {
+        val newTitle = title.trim().ifBlank { old.title }
+        var newUrl = feedUrl.trim().ifBlank { old.feedUrl }
+        if (!newUrl.startsWith("http://") && !newUrl.startsWith("https://")) newUrl = "https://$newUrl"
+        if (newUrl != old.feedUrl && _feeds.value.any { it.feedUrl == newUrl }) {
+            _message.value = "Already subscribed to that address"
+            return
+        }
+        val updated = old.copy(title = newTitle, feedUrl = newUrl)
+        val list = _feeds.value.map { if (it.feedUrl == old.feedUrl) updated else it }
+        _feeds.value = list
+        val urlChanged = newUrl != old.feedUrl
+        val arts = if (urlChanged) _articles.value.filterNot { it.feedUrl == old.feedUrl }
+        else _articles.value.map { if (it.feedUrl == old.feedUrl) it.copy(source = newTitle) else it }
+        _articles.value = arts
+        viewModelScope.launch(Dispatchers.IO) {
+            repo.saveFeeds(list)
+            repo.saveArticles(arts)
+        }
+        if (urlChanged) refresh()
+    }
+
     fun unsubscribe(feed: Feed) {
         val list = _feeds.value.filterNot { it.feedUrl == feed.feedUrl }
         _feeds.value = list
