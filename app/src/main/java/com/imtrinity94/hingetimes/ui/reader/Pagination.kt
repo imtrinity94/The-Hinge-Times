@@ -68,7 +68,7 @@ data class PageSpec(
     val continues: Boolean,
 )
 
-class PageStyles(scale: Float) {
+class PageStyles(private val scale: Float) {
     private fun s(v: Float) = (v * scale).sp
     val headline = TextStyle(fontFamily = Tinos, fontWeight = FontWeight.Bold, fontSize = s(27f), lineHeight = s(30f), color = Ink, letterSpacing = (-0.2).sp)
     val dek = TextStyle(fontFamily = Tinos, fontStyle = FontStyle.Italic, fontSize = s(15f), lineHeight = s(21f), color = Color(0xFF333333))
