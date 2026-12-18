@@ -7,7 +7,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -64,22 +66,31 @@ fun ReaderScreen(
     }
 
     Column(Modifier.fillMaxSize()) {
-        // Masthead bar
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                SimpleDateFormat("EEE d MMM", Locale.ENGLISH).format(Date()),
-                fontFamily = Tinos, fontStyle = FontStyle.Italic, fontSize = 13.sp, color = InkSoft,
-                modifier = Modifier.weight(1f),
-            )
-            Text("The Hinge Times", fontFamily = Masthead, fontSize = 26.sp, color = Ink)
-            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onRefresh, enabled = !refreshing && hasFeeds) {
-                    Text(if (refreshing) "Updating…" else "Update", fontFamily = Tinos, color = Ink)
+        // Masthead bar. Wide screens: date · centred masthead · actions. Narrow screens: masthead · actions.
+        BoxWithConstraints(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 12.dp)) {
+            val wide = maxWidth >= 560.dp
+            val actions = @Composable {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    HeaderAction(if (refreshing) "Updating…" else "Update", enabled = !refreshing && hasFeeds, onClick = onRefresh)
+                    HeaderAction("Sources", enabled = true, onClick = onOpenSources)
                 }
-                TextButton(onClick = onOpenSources) { Text("Sources", fontFamily = Tinos, color = Ink) }
+            }
+            if (wide) {
+                Text(
+                    SimpleDateFormat("EEE d MMM", Locale.ENGLISH).format(Date()),
+                    fontFamily = Tinos, fontStyle = FontStyle.Italic, fontSize = 13.sp, color = InkSoft,
+                    maxLines = 1, modifier = Modifier.align(Alignment.CenterStart),
+                )
+                Text("The Hinge Times", fontFamily = Masthead, fontSize = 28.sp, color = Ink, maxLines = 1, modifier = Modifier.align(Alignment.Center))
+                Box(Modifier.align(Alignment.CenterEnd)) { actions() }
+            } else {
+                Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "The Hinge Times", fontFamily = Masthead, fontSize = 23.sp, color = Ink,
+                        maxLines = 1, softWrap = false, modifier = Modifier.weight(1f),
+                    )
+                    actions()
+                }
             }
         }
         HorizontalDivider(color = Ink, thickness = 1.dp)
@@ -145,6 +156,18 @@ private fun Edition(
                 NewsPage(list.getOrNull(idx), metrics, tone, list.size)
             }
         }
+    }
+}
+
+@Composable
+private fun HeaderAction(label: String, enabled: Boolean, onClick: () -> Unit) {
+    TextButton(
+        onClick = onClick,
+        enabled = enabled,
+        contentPadding = PaddingValues(horizontal = 8.dp),
+        modifier = Modifier.heightIn(min = 48.dp),
+    ) {
+        Text(label, fontFamily = Tinos, fontSize = 15.sp, color = if (enabled) Ink else InkSoft, maxLines = 1, softWrap = false)
     }
 }
 

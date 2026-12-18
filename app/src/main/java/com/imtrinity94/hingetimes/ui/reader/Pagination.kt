@@ -107,7 +107,16 @@ class Paginator(
         remaining = m.contentH
     }
 
-    private fun newPage() = flush(continues = true)
+    /** Pictures that didn't fit where they appeared; they go at the top of the next page while the text flows on. */
+    private val deferred = ArrayDeque<Block.Image>()
+
+    private fun newPage() {
+        flush(continues = true)
+        if (deferred.isEmpty()) return
+        val list = deferred.toList()
+        deferred.clear()
+        list.forEach { addImage(it) }
+    }
 
     private fun spaceFor(): Float = remaining - if (cur.isEmpty()) 0f else m.gap
 
@@ -151,6 +160,7 @@ class Paginator(
 
     private fun layoutArticle(a: Article) {
         if (cur.isNotEmpty()) flush(continues = false)
+        deferred.clear()
         article = a
         remaining = m.contentH
 
@@ -175,15 +185,26 @@ class Paginator(
         }
 
         val host = runCatching { URI(a.link).host?.removePrefix("www.") }.getOrNull()
+        while (deferred.isNotEmpty()) newPage()
         if (!host.isNullOrBlank()) addText("Long-press this page to open the story on $host.", st.endnote)
         flush(continues = false)
     }
 
     private fun addImage(b: Block.Image) {
-        val imgH = minOf(m.contentW * 0.62f, m.contentH * 0.42f)
+        val fullH = minOf(m.contentW * 0.62f, m.contentH * 0.42f)
         val cap = b.caption.takeIf { it.isNotBlank() }?.let { measure(it, st.caption, m.contentW) }
-        val total = imgH + (cap?.let { m.captionGap + it.size.height } ?: 0f)
-        if (spaceFor() < total) newPage()
-        add(ImagePiece(b.url, imgH, cap, total))
+        val capH = cap?.let { m.captionGap + it.size.height } ?: 0f
+        val space = spaceFor()
+        val imgH = when {
+            cur.isEmpty() || space >= fullH + capH -> fullH
+            // Not much room: use a shorter (more cropped) picture rather than leave a gap.
+            space - capH >= fullH * 0.6f -> space - capH
+            else -> {
+                // No room: keep setting the text and put the picture at the top of the next page.
+                deferred.addLast(b)
+                return
+            }
+        }
+        add(ImagePiece(b.url, imgH, cap, imgH + capH))
     }
 }

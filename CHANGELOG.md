@@ -2,6 +2,11 @@
 
 All notable changes to The Hinge Times. Newest first.
 
+## 0.1.1 — 2026-12-18
+
+- Header fits narrow screens: on the cover screen the masthead sits on the left with Update and Sources beside it, instead of "Sources" wrapping one letter per line.
+- No more big gaps at the foot of a page: a picture that doesn't fit is either shortened to fill the space left, or moved to the top of the next page while the text carries on.
+
 ## 0.1.0 — 2026-12-18
 
 First version.
