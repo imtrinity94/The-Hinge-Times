@@ -62,6 +62,13 @@ private fun App(vm: AppViewModel, foldIsVertical: Boolean) {
     val page by vm.page.collectAsStateWithLifecycle()
     val discover by vm.discover.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
+    val onlySource by vm.onlySource.collectAsStateWithLifecycle()
+    val feedTones = remember(feeds) { feeds.mapNotNull { f -> f.tone?.let { f.feedUrl to it } }.toMap() }
+    val shown = remember(articles, onlySource) {
+        val only = onlySource
+        if (only == null) articles.take(60) else articles.filter { it.feedUrl == only }
+    }
+    val onlyTitle = feeds.firstOrNull { it.feedUrl == onlySource }?.title
     var screen by rememberSaveable { mutableStateOf("reader") }
     val context = LocalContext.current
 
@@ -88,19 +95,24 @@ private fun App(vm: AppViewModel, foldIsVertical: Boolean) {
                     onUnsubscribe = vm::unsubscribe,
                     onUpdate = vm::updateFeed,
                     onTone = vm::setTone,
-                    onRead = { vm.resetDiscover(); screen = "reader" },
+                    onRead = { vm.resetDiscover(); vm.showAll(); screen = "reader" },
+                    onReadOnly = { f -> vm.resetDiscover(); vm.readOnly(f); screen = "reader" },
                 )
             } else {
+                BackHandler(enabled = onlySource != null) { vm.showAll() }
                 ReaderScreen(
-                    articles = articles,
+                    articles = shown,
                     hasFeeds = feeds.isNotEmpty(),
                     refreshing = refreshing,
-                    tone = tone,
+                    defaultTone = tone,
+                    feedTones = feedTones,
+                    onlySource = onlyTitle,
                     spread = spread,
                     page = page,
                     onPageChange = vm::setPage,
                     onOpenSources = { screen = "sources" },
                     onRefresh = vm::refresh,
+                    onShowAll = vm::showAll,
                 )
             }
         }

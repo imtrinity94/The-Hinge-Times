@@ -33,7 +33,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
-import com.imtrinity94.hingetimes.data.PictureTone
 import com.imtrinity94.hingetimes.ui.theme.Ink
 import com.imtrinity94.hingetimes.ui.theme.Masthead
 import com.imtrinity94.hingetimes.ui.theme.Paper
@@ -47,7 +46,7 @@ private val dateFormat = SimpleDateFormat("d MMM yyyy", Locale.ENGLISH)
 
 /** Draws one printed page. A null spec draws the blank end-of-edition page. */
 @Composable
-fun NewsPage(spec: PageSpec?, m: PageMetrics, tone: PictureTone, totalPages: Int) {
+fun NewsPage(spec: PageSpec?, m: PageMetrics, totalPages: Int) {
     val d = LocalDensity.current
     val pageW = with(d) { m.pageW.toDp() }
     val pageH = with(d) { m.pageH.toDp() }
@@ -93,7 +92,7 @@ fun NewsPage(spec: PageSpec?, m: PageMetrics, tone: PictureTone, totalPages: Int
                                 drawRect(Ink, Offset(0f, size.height / 2f), Size(size.width, 1.dp.toPx()))
                             }
                         )
-                        is ImagePiece -> Picture(piece, m, tone, Modifier.fillMaxWidth().height(h))
+                        is ImagePiece -> Picture(piece, m, Modifier.fillMaxWidth().height(h))
                     }
                 }
             }
@@ -133,9 +132,9 @@ private fun TextSlice(p: TextPiece, m: PageMetrics, modifier: Modifier) {
 }
 
 @Composable
-private fun Picture(p: ImagePiece, m: PageMetrics, tone: PictureTone, modifier: Modifier) {
+private fun Picture(p: ImagePiece, m: PageMetrics, modifier: Modifier) {
     val d = LocalDensity.current
-    val matrix = toneMatrix(tone)
+    val matrix = toneMatrix(p.tone)
     Column(modifier) {
         AsyncImage(
             model = p.url,

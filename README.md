@@ -10,7 +10,9 @@ Unfold the phone and the edition opens as a two-page spread, with the hinge as t
 
 - **Any blog or website.** Paste an address and the app finds its RSS or Atom feed.
 - **Set like a newspaper.** White paper, a Times New Roman–style serif ([Tinos](https://fonts.google.com/specimen/Tinos)), justified and hyphenated columns, one story per page.
-- **Quiet pictures.** Images are shown in soft grayscale by default. You can switch to black and white, original colour or no pictures.
+- **Quiet pictures.** Images are shown in soft grayscale by default. You can switch to black and white, colour or no pictures, for all sources or for each source.
+- **One source at a time.** Tap **Read** next to a source to read only that site.
+- **Formatting kept.** Bold, italic, inline code, headings, lists, quotes and code blocks print as on the site, and bold-only paragraphs that blogs use as section titles become headings. Excerpt-only feeds are read in full from the website.
 - **Built for the fold.** Two pages when unfolded, one page when folded, and your place is kept as you switch.
 - **A real page turn.** Tap to turn, or drag a corner to curl the sheet over.
 - **Open the original.** Long-press any page to open the story in your browser.

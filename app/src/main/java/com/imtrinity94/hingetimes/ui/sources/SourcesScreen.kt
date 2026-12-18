@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -64,11 +65,12 @@ fun SourcesScreen(
     tone: PictureTone,
     spread: Boolean,
     onDiscover: (String) -> Unit,
-    onSubscribe: (Feed) -> Unit,
+    onSubscribe: (Feed, PictureTone?) -> Unit,
     onUnsubscribe: (Feed) -> Unit,
-    onUpdate: (Feed, String, String) -> Unit,
+    onUpdate: (Feed, String, String, PictureTone?) -> Unit,
     onTone: (PictureTone) -> Unit,
     onRead: () -> Unit,
+    onReadOnly: (Feed) -> Unit,
 ) {
     Column(Modifier.fillMaxSize()) {
         Row(
@@ -82,13 +84,17 @@ fun SourcesScreen(
         HorizontalDivider(color = Ink, thickness = 1.dp)
         if (spread) {
             Row(Modifier.fillMaxSize()) {
-                Box(Modifier.weight(1f).fillMaxSize()) { SourceList(feeds, onUnsubscribe, onUpdate, onRead) }
+                Box(Modifier.weight(1f).fillMaxSize()) {
+                    SourceList(feeds, tone, onUnsubscribe, onUpdate, onRead, onReadOnly)
+                }
                 VerticalDivider(color = Rule, modifier = Modifier.padding(vertical = 24.dp))
-                Box(Modifier.weight(1f).fillMaxSize()) { AddSource(discover, tone, onDiscover, onSubscribe, onTone) }
+                Box(Modifier.weight(1f).fillMaxSize()) {
+                    AddSource(discover, tone, onDiscover, onSubscribe, onTone)
+                }
             }
         } else {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                SourceList(feeds, onUnsubscribe, onUpdate, onRead, scroll = false)
+                SourceList(feeds, tone, onUnsubscribe, onUpdate, onRead, onReadOnly, scroll = false)
                 HorizontalDivider(color = Ink, modifier = Modifier.padding(horizontal = 24.dp))
                 AddSource(discover, tone, onDiscover, onSubscribe, onTone, scroll = false)
             }
@@ -99,16 +105,18 @@ fun SourcesScreen(
 @Composable
 private fun SourceList(
     feeds: List<Feed>,
+    defaultTone: PictureTone,
     onUnsubscribe: (Feed) -> Unit,
-    onUpdate: (Feed, String, String) -> Unit,
+    onUpdate: (Feed, String, String, PictureTone?) -> Unit,
     onRead: () -> Unit,
+    onReadOnly: (Feed) -> Unit,
     scroll: Boolean = true,
 ) {
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     val mod = if (scroll) Modifier.fillMaxSize().verticalScroll(rememberScrollState()) else Modifier.fillMaxWidth()
-    Column(mod.padding(horizontal = 28.dp, vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(mod.padding(horizontal = 24.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("The Hinge Times", fontFamily = Masthead, fontSize = 38.sp, color = Ink)
+            Text("The Hinge Times", fontFamily = Masthead, fontSize = 36.sp, color = Ink)
             Text(
                 "YOUR SOURCES · ${feeds.size}", fontFamily = Tinos, fontSize = 12.sp, letterSpacing = 1.6.sp, color = Ink,
                 modifier = Modifier.padding(top = 4.dp),
@@ -125,7 +133,8 @@ private fun SourceList(
             if (editing == f.feedUrl) {
                 EditSource(
                     feed = f,
-                    onSave = { title, url -> onUpdate(f, title, url); editing = null },
+                    defaultTone = defaultTone,
+                    onSave = { title, url, t -> onUpdate(f, title, url, t); editing = null },
                     onRemove = { onUnsubscribe(f); editing = null },
                     onCancel = { editing = null },
                 )
@@ -134,27 +143,64 @@ private fun SourceList(
                     Column(Modifier.weight(1f)) {
                         Text(f.title, fontFamily = Tinos, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(f.feedUrl.removePrefix("https://").removePrefix("http://"), fontFamily = Tinos, fontSize = 13.sp, color = InkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        f.tone?.let {
+                            Text("Pictures: ${it.label.lowercase()}", fontFamily = Tinos, fontStyle = FontStyle.Italic, fontSize = 12.sp, color = InkSoft)
+                        }
                     }
-                    TextButton(onClick = { editing = f.feedUrl }, modifier = Modifier.heightIn(min = 48.dp)) {
-                        Text("Edit", fontFamily = Tinos, color = Ink)
-                    }
+                    SmallAction("Read") { onReadOnly(f) }
+                    SmallAction("Edit") { editing = f.feedUrl }
                 }
             }
             HorizontalDivider(color = Rule)
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(6.dp))
         Button(
             onClick = onRead, enabled = feeds.isNotEmpty(), shape = square,
             colors = ButtonDefaults.buttonColors(containerColor = Ink, contentColor = Paper),
             modifier = Modifier.fillMaxWidth().height(52.dp),
-        ) { Text("Read today's edition", fontFamily = Tinos, fontSize = 17.sp) }
+        ) { Text("Read today's edition (all sources)", fontFamily = Tinos, fontSize = 16.sp) }
     }
 }
 
 @Composable
-private fun EditSource(feed: Feed, onSave: (String, String) -> Unit, onRemove: () -> Unit, onCancel: () -> Unit) {
+private fun SmallAction(label: String, onClick: () -> Unit) {
+    TextButton(onClick = onClick, contentPadding = PaddingValues(horizontal = 10.dp), modifier = Modifier.heightIn(min = 48.dp)) {
+        Text(label, fontFamily = Tinos, fontSize = 15.sp, color = Ink, maxLines = 1, softWrap = false)
+    }
+}
+
+/** Picture choices for one source. null means "use the default for all sources". */
+@Composable
+private fun PictureChoice(selected: PictureTone?, defaultTone: PictureTone, onSelect: (PictureTone?) -> Unit) {
+    val options: List<Pair<PictureTone?, String>> =
+        listOf<Pair<PictureTone?, String>>(null to "Default (${defaultTone.label.lowercase()})") +
+            PictureTone.entries.map { it to it.label }
+    Column(Modifier.selectableGroup()) {
+        options.forEach { (value, label) ->
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 44.dp)
+                    .selectable(selected = selected == value, onClick = { onSelect(value) }, role = Role.RadioButton),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RadioButton(selected = selected == value, onClick = null, colors = RadioButtonDefaults.colors(selectedColor = Ink))
+                Spacer(Modifier.width(8.dp))
+                Text(label, fontFamily = Tinos, fontSize = 16.sp, color = Ink)
+            }
+        }
+    }
+}
+
+@Composable
+private fun EditSource(
+    feed: Feed,
+    defaultTone: PictureTone,
+    onSave: (String, String, PictureTone?) -> Unit,
+    onRemove: () -> Unit,
+    onCancel: () -> Unit,
+) {
     var title by rememberSaveable(feed.feedUrl) { mutableStateOf(feed.title) }
     var url by rememberSaveable(feed.feedUrl) { mutableStateOf(feed.feedUrl) }
+    var tone by rememberSaveable(feed.feedUrl) { mutableStateOf(feed.tone) }
     val fieldColors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Ink, unfocusedBorderColor = Ink, focusedLabelColor = Ink, cursorColor = Ink)
     Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedTextField(
@@ -167,9 +213,11 @@ private fun EditSource(feed: Feed, onSave: (String, String) -> Unit, onRemove: (
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
             modifier = Modifier.fillMaxWidth(),
         )
+        Text("Pictures from this source", fontFamily = Tinos, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Ink)
+        PictureChoice(tone, defaultTone) { tone = it }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
-                onClick = { onSave(title, url) }, shape = square,
+                onClick = { onSave(title, url, tone) }, shape = square,
                 colors = ButtonDefaults.buttonColors(containerColor = Ink, contentColor = Paper),
             ) { Text("Save", fontFamily = Tinos) }
             OutlinedButton(onClick = onCancel, shape = square, border = BorderStroke(1.dp, Ink)) {
@@ -188,14 +236,15 @@ private fun AddSource(
     discover: DiscoverState,
     tone: PictureTone,
     onDiscover: (String) -> Unit,
-    onSubscribe: (Feed) -> Unit,
+    onSubscribe: (Feed, PictureTone?) -> Unit,
     onTone: (PictureTone) -> Unit,
     scroll: Boolean = true,
 ) {
     var address by rememberSaveable { mutableStateOf("") }
+    var newTone by rememberSaveable { mutableStateOf<PictureTone?>(null) }
     val mod = if (scroll) Modifier.fillMaxSize().verticalScroll(rememberScrollState()) else Modifier.fillMaxWidth()
-    Column(mod.padding(horizontal = 28.dp, vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text("Add a source", fontFamily = Tinos, fontWeight = FontWeight.Bold, fontSize = 30.sp, color = Ink)
+    Column(mod.padding(horizontal = 24.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Add a source", fontFamily = Tinos, fontWeight = FontWeight.Bold, fontSize = 28.sp, color = Ink)
         HorizontalDivider(color = Ink, thickness = 2.dp)
         Text(
             "Paste a blog or website address. The paper finds its feed for you.",
@@ -226,10 +275,7 @@ private fun AddSource(
             is DiscoverState.Failed -> Text(discover.message, fontFamily = Tinos, fontSize = 14.sp, color = Ink)
             is DiscoverState.Found -> {
                 val r = discover.result
-                Column(
-                    Modifier.fillMaxWidth().padding(top = 4.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
+                Column(Modifier.fillMaxWidth().padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("FEED FOUND", fontFamily = Tinos, fontSize = 11.sp, letterSpacing = 1.6.sp, color = Ink)
                     Text(r.feed.title, fontFamily = Tinos, fontWeight = FontWeight.Bold, fontSize = 22.sp, color = Ink)
                     Text(r.feed.feedUrl, fontFamily = Tinos, fontSize = 12.sp, color = InkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -237,9 +283,11 @@ private fun AddSource(
                         HorizontalDivider(color = Rule)
                         Text(title, fontFamily = Tinos, fontSize = 15.sp, color = Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
-                    Spacer(Modifier.height(4.dp))
+                    HorizontalDivider(color = Rule)
+                    Text("Pictures from this source", fontFamily = Tinos, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Ink)
+                    PictureChoice(newTone, tone) { newTone = it }
                     Button(
-                        onClick = { onSubscribe(r.feed); address = "" }, shape = square,
+                        onClick = { onSubscribe(r.feed, newTone); address = ""; newTone = null }, shape = square,
                         colors = ButtonDefaults.buttonColors(containerColor = Ink, contentColor = Paper),
                         modifier = Modifier.fillMaxWidth().height(50.dp),
                     ) { Text("Subscribe", fontFamily = Tinos, fontSize = 17.sp) }
@@ -249,22 +297,22 @@ private fun AddSource(
         }
 
         Spacer(Modifier.height(6.dp))
-        Text("Pictures", fontFamily = Tinos, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Ink)
+        HorizontalDivider(color = Ink, thickness = 1.dp)
+        Text("Default pictures for all sources", fontFamily = Tinos, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Ink)
+        Text(
+            "Used by every source unless you pick something else for it.",
+            fontFamily = Tinos, fontStyle = FontStyle.Italic, fontSize = 13.sp, color = InkSoft,
+        )
         Column(Modifier.selectableGroup()) {
-            listOf(
-                PictureTone.SOFT to "Soft grayscale",
-                PictureTone.BW to "Black and white",
-                PictureTone.ORIGINAL to "Original colour",
-                PictureTone.HIDDEN to "Hide pictures",
-            ).forEach { (value, label) ->
+            PictureTone.entries.forEach { value ->
                 Row(
-                    Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                    Modifier.fillMaxWidth().heightIn(min = 44.dp)
                         .selectable(selected = tone == value, onClick = { onTone(value) }, role = Role.RadioButton),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     RadioButton(selected = tone == value, onClick = null, colors = RadioButtonDefaults.colors(selectedColor = Ink))
                     Spacer(Modifier.width(8.dp))
-                    Text(label, fontFamily = Tinos, fontSize = 16.sp, color = Ink)
+                    Text(value.label, fontFamily = Tinos, fontSize = 16.sp, color = Ink)
                 }
             }
         }

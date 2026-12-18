@@ -2,6 +2,16 @@
 
 All notable changes to The Hinge Times. Newest first.
 
+## 0.2.0 — 2026-12-18
+
+- Read one source: each source in your list has a **Read** button that opens an edition with only that site. A bar at the top says which source you're reading; **All sources** (or Back) returns to the full edition where you left it.
+- Pictures per source: choose soft grey, black and white, colour or no pictures when you subscribe, or later under Edit. "Default" follows the setting for all sources, which now has a clear heading at the bottom of the Sources screen.
+- Formatting kept: bold, italic, inline code and links inside paragraphs and list items now print as they appear on the site.
+- Headings: real headings get three sizes, and paragraphs that are bold from end to end (how many blogs, VMware's included, write section titles) are now set as headings.
+- Quotes are set in italic and indented; nested lists and code inside list items are kept.
+- Full articles: when a feed only gives an excerpt, the app reads the article from the website instead.
+- The full edition shows the newest 60 stories; a single source shows up to its 10 newest.
+
 ## 0.1.2 — 2026-12-18
 
 - Edit a subscription: tap Edit next to a source to rename it (the name printed on its pages) or change its feed address, or to unsubscribe.

@@ -5,6 +5,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -28,19 +30,32 @@ class FeedRepository(context: Context) {
     private val feedsFile = File(context.filesDir, "feeds.json")
     private val articlesFile = File(context.filesDir, "articles.json")
 
+    /** Feeds whose body text is shorter than this get the full article fetched from the website. */
+    private val shortBodyChars = 900
+
     // ---------- storage ----------
 
     fun loadFeeds(): List<Feed> = runCatching {
         val arr = JSONArray(feedsFile.readText())
         (0 until arr.length()).map {
             val o = arr.getJSONObject(it)
-            Feed(o.getString("feedUrl"), o.optString("title"), o.optString("siteUrl"))
+            Feed(
+                feedUrl = o.getString("feedUrl"),
+                title = o.optString("title"),
+                siteUrl = o.optString("siteUrl"),
+                tone = o.optString("tone").takeIf { t -> t.isNotBlank() }?.let { t -> runCatching { PictureTone.valueOf(t) }.getOrNull() },
+            )
         }
     }.getOrDefault(emptyList())
 
     fun saveFeeds(feeds: List<Feed>) {
         val arr = JSONArray()
-        feeds.forEach { arr.put(JSONObject().put("feedUrl", it.feedUrl).put("title", it.title).put("siteUrl", it.siteUrl)) }
+        feeds.forEach {
+            arr.put(
+                JSONObject().put("feedUrl", it.feedUrl).put("title", it.title).put("siteUrl", it.siteUrl)
+                    .put("tone", it.tone?.name ?: "")
+            )
+        }
         feedsFile.writeText(arr.toString())
     }
 
@@ -60,7 +75,7 @@ class FeedRepository(context: Context) {
     private fun get(url: String): Pair<String, String> {
         val req = Request.Builder()
             .url(url)
-            .header("User-Agent", "TheHingeTimes/0.1 (Android feed reader)")
+            .header("User-Agent", "Mozilla/5.0 (Linux; Android 14) TheHingeTimes/0.2 (feed reader)")
             .header("Accept", "application/rss+xml, application/atom+xml, application/xml, text/xml, text/html;q=0.8, */*;q=0.5")
             .build()
         client.newCall(req).execute().use { resp ->
@@ -106,14 +121,15 @@ class FeedRepository(context: Context) {
         Discovered(Feed(feedUrl, title, site), parsed.items.take(3).map { it.title })
     }
 
-    /** Downloads every feed and returns the newest articles, newest first. */
-    suspend fun refresh(feeds: List<Feed>, perFeed: Int = 10, total: Int = 60): Pair<List<Article>, List<String>> =
+    /** Downloads every feed and returns the newest articles, newest first, plus the names of feeds that failed. */
+    suspend fun refresh(feeds: List<Feed>, perFeed: Int = 10, total: Int = 400): Pair<List<Article>, List<String>> =
         withContext(Dispatchers.IO) {
             val errors = mutableListOf<String>()
+            val pages = Semaphore(4)
             val all = coroutineScope {
                 feeds.map { feed ->
                     async {
-                        runCatching { fetchFeed(feed, perFeed) }
+                        runCatching { fetchFeed(feed, perFeed, pages) }
                             .onFailure { synchronized(errors) { errors += feed.title } }
                             .getOrDefault(emptyList())
                     }
@@ -122,33 +138,66 @@ class FeedRepository(context: Context) {
             all.sortedByDescending { it.dateMillis }.take(total) to errors
         }
 
-    private fun fetchFeed(feed: Feed, perFeed: Int): List<Article> {
+    private suspend fun fetchFeed(feed: Feed, perFeed: Int, pages: Semaphore): List<Article> = coroutineScope {
         val (xml, _) = get(feed.feedUrl)
         val parsed = FeedParser.parse(xml)
-        return parsed.items.take(perFeed).map { item ->
-            val bodyHtml = item.content.ifBlank { item.description }
-            val base = item.link.ifBlank { feed.siteUrl }
-            val blocks = HtmlBlocks.parse(bodyHtml, base).toMutableList()
-            if (item.image != null && blocks.none { it is Block.Image }) blocks.add(0, Block.Image(item.image, ""))
-            val dek = if (item.content.isNotBlank() && item.description.isNotBlank()) {
-                shorten(HtmlBlocks.plainText(item.description), 220)
-            } else ""
-            val firstPara = (blocks.firstOrNull { it is Block.Para } as? Block.Para)?.text.orEmpty()
-            Article(
-                id = item.guid.ifBlank { item.link },
-                feedUrl = feed.feedUrl,
-                source = feed.title,
-                title = item.title.ifBlank { "Untitled" },
-                link = item.link,
-                dateMillis = FeedParser.parseDate(item.date),
-                dek = if (dek.isNotBlank() && !firstPara.startsWith(dek.removeSuffix("…").take(60))) dek else "",
-                blocks = blocks,
-            )
+        parsed.items.take(perFeed).map { item ->
+            async { buildArticle(feed, item, pages) }
+        }.awaitAll()
+    }
+
+    private suspend fun buildArticle(feed: Feed, item: ParsedItem, pages: Semaphore): Article {
+        val bodyHtml = item.content.ifBlank { item.description }
+        val base = item.link.ifBlank { feed.siteUrl }
+        var blocks = HtmlBlocks.parse(bodyHtml, base)
+
+        // Excerpt-only feed: read the article from the website instead.
+        if (textLength(blocks) < shortBodyChars && item.link.startsWith("http")) {
+            val full = runCatching {
+                pages.withPermit {
+                    val (page, finalUrl) = get(item.link)
+                    HtmlBlocks.extractMainHtml(page, finalUrl)?.let { HtmlBlocks.parse(it, finalUrl) }
+                }
+            }.getOrNull()
+            if (full != null && textLength(full) > textLength(blocks) * 1.5) blocks = full
+        }
+
+        val title = item.title.ifBlank { "Untitled" }
+        // The page's own title often repeats as the first heading.
+        blocks = blocks.dropWhile { it is Block.Heading && it.text.equals(title, ignoreCase = true) }.toMutableList()
+        if (item.image != null && blocks.none { it is Block.Image }) blocks = listOf(Block.Image(item.image, "")) + blocks
+
+        val dek = if (item.content.isNotBlank() && item.description.isNotBlank()) {
+            shorten(HtmlBlocks.plainText(item.description), 220)
+        } else ""
+        val firstPara = (blocks.firstOrNull { it is Block.Para } as? Block.Para)?.text.orEmpty()
+        return Article(
+            id = item.guid.ifBlank { item.link },
+            feedUrl = feed.feedUrl,
+            source = feed.title,
+            title = title,
+            link = item.link,
+            dateMillis = FeedParser.parseDate(item.date),
+            dek = if (dek.isNotBlank() && !firstPara.startsWith(dek.removeSuffix("…").take(60))) dek else "",
+            blocks = blocks,
+        )
+    }
+
+    private fun textLength(blocks: List<Block>): Int = blocks.sumOf {
+        when (it) {
+            is Block.Para -> it.text.length
+            is Block.Bullet -> it.text.length
+            is Block.Heading -> it.text.length
+            is Block.Code -> it.text.length
+            is Block.Image -> 0
         }
     }
 
     private fun shorten(s: String, max: Int): String {
-        val clean = s.replace(Regex("\\s+"), " ").replace(Regex("\\s*(The post .* appeared first on .*)$"), "").trim()
+        val clean = s.replace(Regex("\\s+"), " ")
+            .replace(Regex("\\s*(The post .* appeared first on .*)$"), "")
+            .replace(Regex("\\s*(Continued|Read more|\\[…]|\\[\\.\\.\\.])\\s*$", RegexOption.IGNORE_CASE), "")
+            .trim()
         if (clean.length <= max) return clean
         val cut = clean.take(max)
         return cut.substringBeforeLast(' ').trimEnd(',', ';', ':') + "…"
@@ -156,14 +205,28 @@ class FeedRepository(context: Context) {
 
     // ---------- json ----------
 
+    private fun spansToJson(spans: List<Span>): JSONArray {
+        val arr = JSONArray()
+        spans.forEach { arr.put(JSONArray().put(it.start).put(it.end).put(it.style)) }
+        return arr
+    }
+
+    private fun spansFromJson(arr: JSONArray?): List<Span> {
+        if (arr == null) return emptyList()
+        return (0 until arr.length()).mapNotNull {
+            val a = arr.optJSONArray(it) ?: return@mapNotNull null
+            Span(a.optInt(0), a.optInt(1), a.optInt(2))
+        }
+    }
+
     private fun articleToJson(a: Article): JSONObject {
         val blocks = JSONArray()
         a.blocks.forEach { b ->
             blocks.put(
                 when (b) {
-                    is Block.Para -> JSONObject().put("k", "p").put("t", b.text)
-                    is Block.Heading -> JSONObject().put("k", "h").put("t", b.text)
-                    is Block.Bullet -> JSONObject().put("k", "li").put("t", b.text)
+                    is Block.Para -> JSONObject().put("k", "p").put("t", b.text).put("s", spansToJson(b.spans)).put("q", b.quote)
+                    is Block.Heading -> JSONObject().put("k", "h").put("t", b.text).put("l", b.level)
+                    is Block.Bullet -> JSONObject().put("k", "li").put("t", b.text).put("s", spansToJson(b.spans))
                     is Block.Code -> JSONObject().put("k", "code").put("t", b.text)
                     is Block.Image -> JSONObject().put("k", "img").put("t", b.url).put("c", b.caption)
                 }
@@ -180,9 +243,9 @@ class FeedRepository(context: Context) {
             val b = arr.getJSONObject(it)
             val t = b.optString("t")
             when (b.optString("k")) {
-                "p" -> Block.Para(t)
-                "h" -> Block.Heading(t)
-                "li" -> Block.Bullet(t)
+                "p" -> Block.Para(t, spansFromJson(b.optJSONArray("s")), b.optBoolean("q"))
+                "h" -> Block.Heading(t, b.optInt("l", 2))
+                "li" -> Block.Bullet(t, spansFromJson(b.optJSONArray("s")))
                 "code" -> Block.Code(t)
                 "img" -> Block.Image(t, b.optString("c"))
                 else -> null

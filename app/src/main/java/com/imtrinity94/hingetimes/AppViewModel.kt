@@ -52,6 +52,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val _page = MutableStateFlow(prefs.getInt("page", 0))
     val page: StateFlow<Int> = _page.asStateFlow()
 
+    /** When set, the reader shows only this source (its feed address). */
+    private val _onlySource = MutableStateFlow<String?>(null)
+    val onlySource: StateFlow<String?> = _onlySource.asStateFlow()
+    private var mainEditionPage = 0
+
     init {
         viewModelScope.launch {
             val (f, a) = withContext(Dispatchers.IO) { repo.loadFeeds() to repo.loadArticles() }
@@ -63,7 +68,20 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setPage(p: Int) {
         _page.value = p
-        prefs.edit().putInt("page", p).apply()
+        if (_onlySource.value == null) prefs.edit().putInt("page", p).apply()
+    }
+
+    /** Opens an edition with only this source; the place in the full edition is kept. */
+    fun readOnly(feed: Feed) {
+        if (_onlySource.value == null) mainEditionPage = _page.value
+        _onlySource.value = feed.feedUrl
+        _page.value = 0
+    }
+
+    fun showAll() {
+        if (_onlySource.value == null) return
+        _onlySource.value = null
+        _page.value = mainEditionPage
     }
 
     fun setTone(t: PictureTone) {
@@ -103,20 +121,20 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun resetDiscover() { _discover.value = DiscoverState.Idle }
 
-    fun subscribe(feed: Feed) {
+    fun subscribe(feed: Feed, tone: PictureTone?) {
         if (_feeds.value.any { it.feedUrl == feed.feedUrl }) {
             _message.value = "Already subscribed to ${feed.title}"
             return
         }
-        val list = _feeds.value + feed
+        val list = _feeds.value + feed.copy(tone = tone)
         _feeds.value = list
         _discover.value = DiscoverState.Idle
         viewModelScope.launch(Dispatchers.IO) { repo.saveFeeds(list) }
         refresh()
     }
 
-    /** Renames a subscription and/or changes its feed address. */
-    fun updateFeed(old: Feed, title: String, feedUrl: String) {
+    /** Renames a subscription, changes its feed address and/or its picture setting (null = the default). */
+    fun updateFeed(old: Feed, title: String, feedUrl: String, tone: PictureTone?) {
         val newTitle = title.trim().ifBlank { old.title }
         var newUrl = feedUrl.trim().ifBlank { old.feedUrl }
         if (!newUrl.startsWith("http://") && !newUrl.startsWith("https://")) newUrl = "https://$newUrl"
@@ -124,7 +142,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             _message.value = "Already subscribed to that address"
             return
         }
-        val updated = old.copy(title = newTitle, feedUrl = newUrl)
+        val updated = old.copy(title = newTitle, feedUrl = newUrl, tone = tone)
         val list = _feeds.value.map { if (it.feedUrl == old.feedUrl) updated else it }
         _feeds.value = list
         val urlChanged = newUrl != old.feedUrl
@@ -135,7 +153,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             repo.saveFeeds(list)
             repo.saveArticles(arts)
         }
-        if (urlChanged) refresh()
+        if (urlChanged) {
+            if (_onlySource.value == old.feedUrl) _onlySource.value = newUrl
+            refresh()
+        }
     }
 
     fun unsubscribe(feed: Feed) {
@@ -143,6 +164,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         _feeds.value = list
         val remaining = _articles.value.filterNot { it.feedUrl == feed.feedUrl }
         _articles.value = remaining
+        if (_onlySource.value == feed.feedUrl) _onlySource.value = null
         setPage(0)
         viewModelScope.launch(Dispatchers.IO) {
             repo.saveFeeds(list)

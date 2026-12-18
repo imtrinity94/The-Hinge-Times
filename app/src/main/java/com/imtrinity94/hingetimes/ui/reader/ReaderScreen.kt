@@ -32,6 +32,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.imtrinity94.hingetimes.data.Article
@@ -52,12 +53,15 @@ fun ReaderScreen(
     articles: List<Article>,
     hasFeeds: Boolean,
     refreshing: Boolean,
-    tone: PictureTone,
+    defaultTone: PictureTone,
+    feedTones: Map<String, PictureTone>,
+    onlySource: String?,
     spread: Boolean,
     page: Int,
     onPageChange: (Int) -> Unit,
     onOpenSources: () -> Unit,
     onRefresh: () -> Unit,
+    onShowAll: () -> Unit,
 ) {
     val context = LocalContext.current
     val reduceMotion = remember {
@@ -94,6 +98,19 @@ fun ReaderScreen(
             }
         }
         HorizontalDivider(color = Ink, thickness = 1.dp)
+        if (onlySource != null) {
+            Row(
+                Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    "Reading only $onlySource", fontFamily = Tinos, fontStyle = FontStyle.Italic, fontSize = 14.sp, color = InkSoft,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+                )
+                HeaderAction("All sources", enabled = true, onClick = onShowAll)
+            }
+            HorizontalDivider(color = Ink, thickness = 1.dp)
+        }
 
         Box(Modifier.fillMaxWidth().weight(1f)) {
             when {
@@ -108,7 +125,7 @@ fun ReaderScreen(
                     body = "Your sources haven't published anything we could read.",
                     action = "Update", onAction = onRefresh,
                 )
-                else -> Edition(articles, tone, spread, page, onPageChange, reduceMotion) { url ->
+                else -> Edition(articles, defaultTone, feedTones, spread, page, onPageChange, reduceMotion) { url ->
                     if (url.isNotBlank()) runCatching {
                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                     }
@@ -121,7 +138,8 @@ fun ReaderScreen(
 @Composable
 private fun Edition(
     articles: List<Article>,
-    tone: PictureTone,
+    defaultTone: PictureTone,
+    feedTones: Map<String, PictureTone>,
     spread: Boolean,
     page: Int,
     onPageChange: (Int) -> Unit,
@@ -134,9 +152,9 @@ private fun Edition(
         val h = constraints.maxHeight.toFloat()
         val metrics = remember(w, h, spread, density) { PageMetrics(if (spread) w / 2f else w, h, density) }
         val measurer = rememberTextMeasurer(cacheSize = 0)
-        val pages by produceState<List<PageSpec>?>(null, articles, metrics, tone) {
+        val pages by produceState<List<PageSpec>?>(null, articles, metrics, defaultTone, feedTones) {
             value = withContext(Dispatchers.Default) {
-                Paginator(measurer, metrics, showImages = tone != PictureTone.HIDDEN).paginate(articles)
+                Paginator(measurer, metrics, toneFor = { url -> feedTones[url] ?: defaultTone }).paginate(articles)
             }
         }
         val list = pages
@@ -153,7 +171,7 @@ private fun Edition(
                 onLongPress = { idx -> list.getOrNull(idx)?.let { openLink(it.article.link) } },
                 modifier = Modifier.fillMaxSize(),
             ) { idx ->
-                NewsPage(list.getOrNull(idx), metrics, tone, list.size)
+                NewsPage(list.getOrNull(idx), metrics, list.size)
             }
         }
     }

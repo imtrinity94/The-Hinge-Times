@@ -4,7 +4,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -18,6 +22,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.imtrinity94.hingetimes.data.Article
 import com.imtrinity94.hingetimes.data.Block
+import com.imtrinity94.hingetimes.data.PictureTone
+import com.imtrinity94.hingetimes.data.Span
 import com.imtrinity94.hingetimes.ui.theme.Ink
 import com.imtrinity94.hingetimes.ui.theme.Tinos
 import java.net.URI
@@ -54,6 +60,7 @@ data class TextPiece(
 
 data class ImagePiece(
     val url: String,
+    val tone: PictureTone,
     val imageH: Float,
     val caption: TextLayoutResult?,
     override val height: Float,
@@ -77,7 +84,11 @@ class PageStyles(private val scale: Float) {
         textAlign = TextAlign.Justify, hyphens = Hyphens.Auto, lineBreak = LineBreak.Paragraph,
     )
     val bullet = body.copy(textIndent = TextIndent(firstLine = 0.sp, restLine = s(13f)))
-    val heading = TextStyle(fontFamily = Tinos, fontWeight = FontWeight.Bold, fontSize = s(19f), lineHeight = s(24f), color = Ink)
+    val heading2 = TextStyle(fontFamily = Tinos, fontWeight = FontWeight.Bold, fontSize = s(21f), lineHeight = s(26f), color = Ink)
+    val heading3 = TextStyle(fontFamily = Tinos, fontWeight = FontWeight.Bold, fontSize = s(18.5f), lineHeight = s(23f), color = Ink)
+    val heading4 = TextStyle(fontFamily = Tinos, fontWeight = FontWeight.Bold, fontStyle = FontStyle.Italic, fontSize = s(16.5f), lineHeight = s(22f), color = Ink)
+    val quote = body.copy(fontStyle = FontStyle.Italic, color = Color(0xFF333333), textIndent = TextIndent(firstLine = s(16f), restLine = s(16f)))
+    fun heading(level: Int) = when { level <= 2 -> heading2; level == 3 -> heading3; else -> heading4 }
     val code = TextStyle(fontFamily = FontFamily.Monospace, fontSize = s(12.5f), lineHeight = s(18f), color = Color(0xFF222222))
     val caption = TextStyle(fontFamily = Tinos, fontStyle = FontStyle.Italic, fontSize = s(11.5f), lineHeight = s(15f), color = Color(0xFF555555))
     val endnote = TextStyle(fontFamily = Tinos, fontStyle = FontStyle.Italic, fontSize = s(13f), lineHeight = s(18f), color = Color(0xFF555555))
@@ -87,7 +98,7 @@ class PageStyles(private val scale: Float) {
 class Paginator(
     private val tm: TextMeasurer,
     private val m: PageMetrics,
-    private val showImages: Boolean,
+    private val toneFor: (String) -> PictureTone,
 ) {
     private val st = PageStyles(m.scale)
     private val pages = mutableListOf<PageSpec>()
@@ -125,10 +136,30 @@ class Paginator(
         cur += p
     }
 
-    private fun measure(text: String, style: TextStyle, width: Float): TextLayoutResult =
-        tm.measure(AnnotatedString(text), style, constraints = Constraints(maxWidth = width.toInt().coerceAtLeast(1)))
+    private fun measure(text: String, style: TextStyle, width: Float): TextLayoutResult = measure(AnnotatedString(text), style, width)
 
-    private fun addText(text: String, style: TextStyle, boxed: Boolean = false) {
+    private fun measure(text: AnnotatedString, style: TextStyle, width: Float): TextLayoutResult =
+        tm.measure(text, style, constraints = Constraints(maxWidth = width.toInt().coerceAtLeast(1)))
+
+    /** Applies bold, italic, code and link spans from the article to the text. */
+    private fun rich(text: String, spans: List<Span>): AnnotatedString = buildAnnotatedString {
+        append(text)
+        for (sp in spans) {
+            val start = sp.start.coerceIn(0, text.length)
+            val end = sp.end.coerceIn(start, text.length)
+            if (end <= start) continue
+            if (sp.style and Span.BOLD != 0) addStyle(SpanStyle(fontWeight = FontWeight.Bold), start, end)
+            if (sp.style and Span.ITALIC != 0) addStyle(SpanStyle(fontStyle = FontStyle.Italic), start, end)
+            if (sp.style and Span.CODE != 0) addStyle(
+                SpanStyle(fontFamily = FontFamily.Monospace, fontSize = 0.86.em, background = Color(0xFFEFEFEF)), start, end,
+            )
+            if (sp.style and Span.LINK != 0) addStyle(SpanStyle(textDecoration = TextDecoration.Underline), start, end)
+        }
+    }
+
+    private fun addText(text: String, style: TextStyle, boxed: Boolean = false) = addText(AnnotatedString(text), style, boxed)
+
+    private fun addText(text: AnnotatedString, style: TextStyle, boxed: Boolean = false) {
         if (text.isBlank()) return
         val pad = if (boxed) m.boxPad else 0f
         val layout = measure(text, style, m.contentW - 2 * pad)
@@ -169,18 +200,20 @@ class Paginator(
         if (spaceFor() >= m.ruleH) add(RulePiece(m.ruleH))
 
         val bodyLine = lineHeightPx(st.body)
+        val tone = toneFor(a.feedUrl)
         for (b in a.blocks) {
             when (b) {
-                is Block.Para -> addText(b.text, st.body)
-                is Block.Bullet -> addText(b.text, st.bullet)
+                is Block.Para -> addText(rich(b.text, b.spans), if (b.quote) st.quote else st.body)
+                is Block.Bullet -> addText(rich(b.text, b.spans), st.bullet)
                 is Block.Code -> addText(b.text, st.code, boxed = true)
                 is Block.Heading -> {
                     // Keep a heading with at least three lines of what follows it.
-                    val h = measure(b.text, st.heading, m.contentW).size.height
+                    val style = st.heading(b.level)
+                    val h = measure(b.text, style, m.contentW).size.height
                     if (cur.isNotEmpty() && spaceFor() < h + m.gap + 3 * bodyLine) newPage()
-                    addText(b.text, st.heading)
+                    addText(b.text, style)
                 }
-                is Block.Image -> if (showImages) addImage(b)
+                is Block.Image -> if (tone != PictureTone.HIDDEN) addImage(b)
             }
         }
 
@@ -205,6 +238,6 @@ class Paginator(
                 return
             }
         }
-        add(ImagePiece(b.url, imgH, cap, imgH + capH))
+        add(ImagePiece(b.url, toneFor(article.feedUrl), imgH, cap, imgH + capH))
     }
 }
