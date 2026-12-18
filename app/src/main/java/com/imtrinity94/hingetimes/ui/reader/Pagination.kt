@@ -1,0 +1,189 @@
+package com.imtrinity94.hingetimes.ui.reader
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextIndent
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.imtrinity94.hingetimes.data.Article
+import com.imtrinity94.hingetimes.data.Block
+import com.imtrinity94.hingetimes.ui.theme.Ink
+import com.imtrinity94.hingetimes.ui.theme.Tinos
+import java.net.URI
+
+/** Sizes of one printed page, all in pixels. */
+class PageMetrics(val pageW: Float, val pageH: Float, density: Density) {
+    private val compact = with(density) { pageW.toDp() } < 380.dp
+    val padX = with(density) { (if (compact) 20.dp else 30.dp).toPx() }
+    val padTop = with(density) { 18.dp.toPx() }
+    val padBottom = with(density) { 10.dp.toPx() }
+    val stripH = with(density) { 24.dp.toPx() }
+    val footerH = with(density) { 22.dp.toPx() }
+    val stripGap = with(density) { 10.dp.toPx() }
+    val gap = with(density) { 10.dp.toPx() }
+    val boxPad = with(density) { 8.dp.toPx() }
+    val captionGap = with(density) { 4.dp.toPx() }
+    val ruleH = with(density) { 4.dp.toPx() }
+    val contentW = pageW - 2 * padX
+    val contentH = pageH - padTop - padBottom - stripH - footerH - 2 * stripGap
+    val scale = if (compact) 0.94f else 1f
+}
+
+/** One measured slice of something on a page. */
+sealed interface Piece { val height: Float }
+
+/** A vertical slice [startY, startY + height) of a measured paragraph. Splitting a paragraph this way keeps
+ * justification and hyphenation identical on both pages. */
+data class TextPiece(
+    val layout: TextLayoutResult,
+    val startY: Float,
+    override val height: Float,
+    val boxed: Boolean,
+) : Piece
+
+data class ImagePiece(
+    val url: String,
+    val imageH: Float,
+    val caption: TextLayoutResult?,
+    override val height: Float,
+) : Piece
+
+data class RulePiece(override val height: Float) : Piece
+
+data class PageSpec(
+    val number: Int,
+    val article: Article,
+    val pieces: List<Piece>,
+    val continues: Boolean,
+)
+
+class PageStyles(scale: Float) {
+    private fun s(v: Float) = (v * scale).sp
+    val headline = TextStyle(fontFamily = Tinos, fontWeight = FontWeight.Bold, fontSize = s(27f), lineHeight = s(30f), color = Ink, letterSpacing = (-0.2).sp)
+    val dek = TextStyle(fontFamily = Tinos, fontStyle = FontStyle.Italic, fontSize = s(15f), lineHeight = s(21f), color = Color(0xFF333333))
+    val body = TextStyle(
+        fontFamily = Tinos, fontSize = s(16.5f), lineHeight = s(24.5f), color = Ink,
+        textAlign = TextAlign.Justify, hyphens = Hyphens.Auto, lineBreak = LineBreak.Paragraph,
+    )
+    val bullet = body.copy(textIndent = TextIndent(firstLine = 0.sp, restLine = s(13f)))
+    val heading = TextStyle(fontFamily = Tinos, fontWeight = FontWeight.Bold, fontSize = s(19f), lineHeight = s(24f), color = Ink)
+    val code = TextStyle(fontFamily = FontFamily.Monospace, fontSize = s(12.5f), lineHeight = s(18f), color = Color(0xFF222222))
+    val caption = TextStyle(fontFamily = Tinos, fontStyle = FontStyle.Italic, fontSize = s(11.5f), lineHeight = s(15f), color = Color(0xFF555555))
+    val endnote = TextStyle(fontFamily = Tinos, fontStyle = FontStyle.Italic, fontSize = s(13f), lineHeight = s(18f), color = Color(0xFF555555))
+}
+
+/** Sets a list of articles into fixed-size pages. Every article starts on a fresh page. */
+class Paginator(
+    private val tm: TextMeasurer,
+    private val m: PageMetrics,
+    private val showImages: Boolean,
+) {
+    private val st = PageStyles(m.scale)
+    private val pages = mutableListOf<PageSpec>()
+    private var cur = mutableListOf<Piece>()
+    private var remaining = 0f
+    private lateinit var article: Article
+
+    fun paginate(articles: List<Article>): List<PageSpec> {
+        for (a in articles) layoutArticle(a)
+        return pages
+    }
+
+    private fun flush(continues: Boolean) {
+        if (cur.isEmpty()) return
+        pages += PageSpec(pages.size + 1, article, cur, continues)
+        cur = mutableListOf()
+        remaining = m.contentH
+    }
+
+    private fun newPage() = flush(continues = true)
+
+    private fun spaceFor(): Float = remaining - if (cur.isEmpty()) 0f else m.gap
+
+    private fun add(p: Piece) {
+        remaining -= p.height + if (cur.isEmpty()) 0f else m.gap
+        cur += p
+    }
+
+    private fun measure(text: String, style: TextStyle, width: Float): TextLayoutResult =
+        tm.measure(AnnotatedString(text), style, constraints = Constraints(maxWidth = width.toInt().coerceAtLeast(1)))
+
+    private fun addText(text: String, style: TextStyle, boxed: Boolean = false) {
+        if (text.isBlank()) return
+        val pad = if (boxed) m.boxPad else 0f
+        val layout = measure(text, style, m.contentW - 2 * pad)
+        val total = layout.size.height.toFloat()
+        var start = 0f
+        var guard = 0
+        while (start < total - 0.5f && guard++ < 500) {
+            val avail = spaceFor() - 2 * pad
+            if (total - start <= avail) {
+                add(TextPiece(layout, start, total - start + 2 * pad, boxed))
+                return
+            }
+            val first = layout.getLineForVerticalPosition(start + 1f)
+            var last = layout.getLineForVerticalPosition((start + avail).coerceAtLeast(start + 1f))
+            while (last >= first && layout.getLineBottom(last) - start > avail + 0.5f) last--
+            val fit = last - first + 1
+            val minLines = if (cur.isEmpty()) 1 else 2
+            if (fit < minLines) {
+                if (cur.isEmpty()) last = first else { newPage(); continue }
+            }
+            val end = layout.getLineBottom(last)
+            add(TextPiece(layout, start, end - start + 2 * pad, boxed))
+            start = end
+            newPage()
+        }
+    }
+
+    private fun lineHeightPx(style: TextStyle): Float = measure("Xg", style, m.contentW).size.height.toFloat()
+
+    private fun layoutArticle(a: Article) {
+        if (cur.isNotEmpty()) flush(continues = false)
+        article = a
+        remaining = m.contentH
+
+        addText(a.title, st.headline)
+        if (a.dek.isNotBlank()) addText(a.dek, st.dek)
+        if (spaceFor() >= m.ruleH) add(RulePiece(m.ruleH))
+
+        val bodyLine = lineHeightPx(st.body)
+        for (b in a.blocks) {
+            when (b) {
+                is Block.Para -> addText(b.text, st.body)
+                is Block.Bullet -> addText(b.text, st.bullet)
+                is Block.Code -> addText(b.text, st.code, boxed = true)
+                is Block.Heading -> {
+                    // Keep a heading with at least three lines of what follows it.
+                    val h = measure(b.text, st.heading, m.contentW).size.height
+                    if (cur.isNotEmpty() && spaceFor() < h + m.gap + 3 * bodyLine) newPage()
+                    addText(b.text, st.heading)
+                }
+                is Block.Image -> if (showImages) addImage(b)
+            }
+        }
+
+        val host = runCatching { URI(a.link).host?.removePrefix("www.") }.getOrNull()
+        if (!host.isNullOrBlank()) addText("Long-press this page to open the story on $host.", st.endnote)
+        flush(continues = false)
+    }
+
+    private fun addImage(b: Block.Image) {
+        val imgH = minOf(m.contentW * 0.62f, m.contentH * 0.42f)
+        val cap = b.caption.takeIf { it.isNotBlank() }?.let { measure(it, st.caption, m.contentW) }
+        val total = imgH + (cap?.let { m.captionGap + it.size.height } ?: 0f)
+        if (spaceFor() < total) newPage()
+        add(ImagePiece(b.url, imgH, cap, total))
+    }
+}

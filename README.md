@@ -1,0 +1,66 @@
+![The Hinge Times](docs/social-preview.png)
+
+# The Hinge Times
+
+An Android feed reader that prints your blogs and websites as a black-and-white newspaper, made for foldable phones.
+
+Unfold the phone and the edition opens as a two-page spread, with the hinge as the spine. Turn the page with a tap, or drag a corner and the paper follows your finger. Fold it shut and the same edition carries on, one page at a time, on the cover screen.
+
+## Features
+
+- **Any blog or website.** Paste an address and the app finds its RSS or Atom feed.
+- **Set like a newspaper.** White paper, a Times New Roman–style serif ([Tinos](https://fonts.google.com/specimen/Tinos)), justified and hyphenated columns, one story per page.
+- **Quiet pictures.** Images are shown in soft grayscale by default. You can switch to black and white, original colour or no pictures.
+- **Built for the fold.** Two pages when unfolded, one page when folded, and your place is kept as you switch.
+- **A real page turn.** Tap to turn, or drag a corner to curl the sheet over.
+- **Open the original.** Long-press any page to open the story in your browser.
+
+## Install
+
+1. Open the [Actions tab](../../actions), choose the latest **Build APK** run, and download **TheHingeTimes-apk**.
+2. Unzip it and copy `TheHingeTimes-<version>.apk` to your phone.
+3. Open it and allow installing from that source when Android asks.
+
+Tagged versions (`v0.1.0` and up) also attach the APK to the [Releases](../../releases) page.
+
+> The release APK is signed with a debug key so it installs straight away. Sign it with your own key before publishing to a store.
+
+## Build it yourself
+
+Requirements: Android Studio (Ladybug or newer) or JDK 17 with the Android SDK (API 35).
+
+```bash
+./gradlew assembleDebug
+```
+
+The APK lands in `app/build/outputs/apk/debug/`.
+
+## How it's built
+
+| Part | What it uses |
+|---|---|
+| UI | Kotlin, Jetpack Compose, Material 3 |
+| Fold detection | Jetpack WindowManager (`FoldingFeature`) |
+| Feeds | OkHttp, Android's XML pull parser, jsoup for article HTML |
+| Pictures | Coil, with a grayscale colour matrix |
+| Page turn | Each page is recorded into a Compose `GraphicsLayer`, then clipped and reflected across the fold line |
+| Pagination | Compose `TextMeasurer`; long paragraphs are split between pages as slices of one measured layout, so justification and hyphenation stay identical |
+
+## Project layout
+
+```
+app/src/main/java/com/imtrinity94/hingetimes/
+├── MainActivity.kt          fold detection, screens
+├── AppViewModel.kt          feeds, edition, settings
+├── data/                    feed discovery, RSS/Atom parsing, HTML to print blocks, storage
+└── ui/
+    ├── reader/              pagination, the newspaper page, the page-turn book view
+    ├── sources/             subscriptions and add-a-source
+    └── theme/               paper, ink and type
+```
+
+## Licences
+
+Fonts: Tinos and UnifrakturMaguntia are under the SIL Open Font License 1.1 (see `licenses/`).
+
+See [CHANGELOG.md](CHANGELOG.md) for what changed in each version.

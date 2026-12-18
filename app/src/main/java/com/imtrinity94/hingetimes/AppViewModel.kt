@@ -1,0 +1,129 @@
+package com.imtrinity94.hingetimes
+
+import android.app.Application
+import android.content.Context
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.imtrinity94.hingetimes.data.Article
+import com.imtrinity94.hingetimes.data.Discovered
+import com.imtrinity94.hingetimes.data.Feed
+import com.imtrinity94.hingetimes.data.FeedRepository
+import com.imtrinity94.hingetimes.data.PictureTone
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+sealed interface DiscoverState {
+    data object Idle : DiscoverState
+    data object Searching : DiscoverState
+    data class Found(val result: Discovered) : DiscoverState
+    data class Failed(val message: String) : DiscoverState
+}
+
+class AppViewModel(app: Application) : AndroidViewModel(app) {
+
+    private val repo = FeedRepository(app)
+    private val prefs = app.getSharedPreferences("hinge_times", Context.MODE_PRIVATE)
+
+    private val _feeds = MutableStateFlow<List<Feed>>(emptyList())
+    val feeds: StateFlow<List<Feed>> = _feeds.asStateFlow()
+
+    private val _articles = MutableStateFlow<List<Article>>(emptyList())
+    val articles: StateFlow<List<Article>> = _articles.asStateFlow()
+
+    private val _refreshing = MutableStateFlow(false)
+    val refreshing: StateFlow<Boolean> = _refreshing.asStateFlow()
+
+    private val _message = MutableStateFlow<String?>(null)
+    val message: StateFlow<String?> = _message.asStateFlow()
+
+    private val _discover = MutableStateFlow<DiscoverState>(DiscoverState.Idle)
+    val discover: StateFlow<DiscoverState> = _discover.asStateFlow()
+
+    private val _tone = MutableStateFlow(
+        runCatching { PictureTone.valueOf(prefs.getString("tone", PictureTone.SOFT.name)!!) }.getOrDefault(PictureTone.SOFT)
+    )
+    val tone: StateFlow<PictureTone> = _tone.asStateFlow()
+
+    /** Index of the page the reader is on, kept across folding and unfolding. */
+    private val _page = MutableStateFlow(prefs.getInt("page", 0))
+    val page: StateFlow<Int> = _page.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            val (f, a) = withContext(Dispatchers.IO) { repo.loadFeeds() to repo.loadArticles() }
+            _feeds.value = f
+            _articles.value = a
+            if (f.isNotEmpty()) refresh()
+        }
+    }
+
+    fun setPage(p: Int) {
+        _page.value = p
+        prefs.edit().putInt("page", p).apply()
+    }
+
+    fun setTone(t: PictureTone) {
+        _tone.value = t
+        prefs.edit().putString("tone", t.name).apply()
+    }
+
+    fun clearMessage() { _message.value = null }
+
+    fun refresh() {
+        if (_refreshing.value || _feeds.value.isEmpty()) return
+        viewModelScope.launch {
+            _refreshing.value = true
+            try {
+                val (list, errors) = repo.refresh(_feeds.value)
+                if (list.isNotEmpty()) {
+                    val changed = list.map { it.id } != _articles.value.map { it.id }
+                    _articles.value = list
+                    if (changed) setPage(0)
+                    withContext(Dispatchers.IO) { repo.saveArticles(list) }
+                }
+                if (errors.isNotEmpty()) _message.value = "Couldn't update: " + errors.joinToString(", ")
+            } finally {
+                _refreshing.value = false
+            }
+        }
+    }
+
+    fun discover(address: String) {
+        if (address.isBlank()) return
+        viewModelScope.launch {
+            _discover.value = DiscoverState.Searching
+            _discover.value = runCatching { DiscoverState.Found(repo.discover(address)) }
+                .getOrElse { DiscoverState.Failed(it.message ?: "Couldn't read that address") }
+        }
+    }
+
+    fun resetDiscover() { _discover.value = DiscoverState.Idle }
+
+    fun subscribe(feed: Feed) {
+        if (_feeds.value.any { it.feedUrl == feed.feedUrl }) {
+            _message.value = "Already subscribed to ${feed.title}"
+            return
+        }
+        val list = _feeds.value + feed
+        _feeds.value = list
+        _discover.value = DiscoverState.Idle
+        viewModelScope.launch(Dispatchers.IO) { repo.saveFeeds(list) }
+        refresh()
+    }
+
+    fun unsubscribe(feed: Feed) {
+        val list = _feeds.value.filterNot { it.feedUrl == feed.feedUrl }
+        _feeds.value = list
+        val remaining = _articles.value.filterNot { it.feedUrl == feed.feedUrl }
+        _articles.value = remaining
+        setPage(0)
+        viewModelScope.launch(Dispatchers.IO) {
+            repo.saveFeeds(list)
+            repo.saveArticles(remaining)
+        }
+    }
+}

@@ -1,0 +1,172 @@
+package com.imtrinity94.hingetimes.ui.reader
+
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.imtrinity94.hingetimes.data.Article
+import com.imtrinity94.hingetimes.data.PictureTone
+import com.imtrinity94.hingetimes.ui.theme.Ink
+import com.imtrinity94.hingetimes.ui.theme.InkSoft
+import com.imtrinity94.hingetimes.ui.theme.Masthead
+import com.imtrinity94.hingetimes.ui.theme.Paper
+import com.imtrinity94.hingetimes.ui.theme.Tinos
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+@Composable
+fun ReaderScreen(
+    articles: List<Article>,
+    hasFeeds: Boolean,
+    refreshing: Boolean,
+    tone: PictureTone,
+    spread: Boolean,
+    page: Int,
+    onPageChange: (Int) -> Unit,
+    onOpenSources: () -> Unit,
+    onRefresh: () -> Unit,
+) {
+    val context = LocalContext.current
+    val reduceMotion = remember {
+        runCatching { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
+            .getOrDefault(false)
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        // Masthead bar
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                SimpleDateFormat("EEE d MMM", Locale.ENGLISH).format(Date()),
+                fontFamily = Tinos, fontStyle = FontStyle.Italic, fontSize = 13.sp, color = InkSoft,
+                modifier = Modifier.weight(1f),
+            )
+            Text("The Hinge Times", fontFamily = Masthead, fontSize = 26.sp, color = Ink)
+            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = onRefresh, enabled = !refreshing && hasFeeds) {
+                    Text(if (refreshing) "Updating…" else "Update", fontFamily = Tinos, color = Ink)
+                }
+                TextButton(onClick = onOpenSources) { Text("Sources", fontFamily = Tinos, color = Ink) }
+            }
+        }
+        HorizontalDivider(color = Ink, thickness = 1.dp)
+
+        Box(Modifier.fillMaxWidth().weight(1f)) {
+            when {
+                !hasFeeds -> EmptyState(
+                    title = "Your paper is empty",
+                    body = "Add a blog or website and its posts arrive here, set like a newspaper.",
+                    action = "Add a source", onAction = onOpenSources,
+                )
+                articles.isEmpty() && refreshing -> EmptyState("Printing today's edition…", "Fetching your sources.", null, null)
+                articles.isEmpty() -> EmptyState(
+                    title = "Nothing to read yet",
+                    body = "Your sources haven't published anything we could read.",
+                    action = "Update", onAction = onRefresh,
+                )
+                else -> Edition(articles, tone, spread, page, onPageChange, reduceMotion) { url ->
+                    if (url.isNotBlank()) runCatching {
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Edition(
+    articles: List<Article>,
+    tone: PictureTone,
+    spread: Boolean,
+    page: Int,
+    onPageChange: (Int) -> Unit,
+    reduceMotion: Boolean,
+    openLink: (String) -> Unit,
+) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val density = LocalDensity.current
+        val w = constraints.maxWidth.toFloat()
+        val h = constraints.maxHeight.toFloat()
+        val metrics = remember(w, h, spread, density) { PageMetrics(if (spread) w / 2f else w, h, density) }
+        val measurer = rememberTextMeasurer(cacheSize = 0)
+        val pages by produceState<List<PageSpec>?>(null, articles, metrics, tone) {
+            value = withContext(Dispatchers.Default) {
+                Paginator(measurer, metrics, showImages = tone != PictureTone.HIDDEN).paginate(articles)
+            }
+        }
+        val list = pages
+        if (list == null) {
+            EmptyState("Setting the pages…", "", null, null)
+        } else {
+            LaunchedEffect(list.size) { if (page >= list.size) onPageChange(0) }
+            BookView(
+                pageCount = list.size,
+                spread = spread,
+                page = page.coerceIn(0, (list.size - 1).coerceAtLeast(0)),
+                onPageChange = onPageChange,
+                reduceMotion = reduceMotion,
+                onLongPress = { idx -> list.getOrNull(idx)?.let { openLink(it.article.link) } },
+                modifier = Modifier.fillMaxSize(),
+            ) { idx ->
+                NewsPage(list.getOrNull(idx), metrics, tone, list.size)
+            }
+        }
+    }
+}
+
+@Composable
+private fun EmptyState(title: String, body: String, action: String?, onAction: (() -> Unit)?) {
+    Column(
+        Modifier.fillMaxSize().padding(32.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(title, fontFamily = Tinos, fontSize = 26.sp, color = Ink, textAlign = TextAlign.Center)
+        if (body.isNotBlank()) {
+            Spacer(Modifier.height(8.dp))
+            Text(body, fontFamily = Tinos, fontStyle = FontStyle.Italic, fontSize = 16.sp, color = InkSoft, textAlign = TextAlign.Center)
+        }
+        if (action != null && onAction != null) {
+            Spacer(Modifier.height(20.dp))
+            Button(
+                onClick = onAction,
+                colors = ButtonDefaults.buttonColors(containerColor = Ink, contentColor = Paper),
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(0.dp),
+            ) { Text(action, fontFamily = Tinos, fontSize = 16.sp) }
+        }
+    }
+}

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An open broadsheet: two pages meeting at the hinge, with column rules and a headline bar. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:fillColor="#111111" android:pathData="M30,36 L52,34 L52,74 L30,76 Z" />
+    <path android:fillColor="#111111" android:pathData="M56,34 L78,36 L78,76 L56,74 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M33,40 L49,38.6 L49,42.6 L33,44 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M33,48 L49,46.6 L49,47.8 L33,49.2 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M33,52 L49,50.6 L49,51.8 L33,53.2 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M33,56 L49,54.6 L49,55.8 L33,57.2 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M33,60 L49,58.6 L49,59.8 L33,61.2 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M33,64 L49,62.6 L49,63.8 L33,65.2 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M59,38.6 L75,40 L75,52 L59,50.6 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M59,54.6 L75,56 L75,57.2 L59,55.8 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M59,58.6 L75,60 L75,61.2 L59,59.8 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M59,62.6 L75,64 L75,65.2 L59,63.8 Z" />
+</vector>
