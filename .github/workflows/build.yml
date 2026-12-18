@@ -1,5 +1,9 @@
 name: Build APK
 
+# Every push builds the APKs.
+# When versionName in app/build.gradle.kts is new (no release vX.Y.Z yet), the push to main
+# also tags that version and publishes a GitHub release with the APKs and the CHANGELOG notes.
+
 on:
   push:
     branches: [ main ]
@@ -29,8 +33,10 @@ jobs:
           ./gradlew --no-daemon assembleDebug assembleRelease
 
       - name: Name the APKs
+        id: apk
         run: |
           VERSION=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           mkdir -p dist
           cp app/build/outputs/apk/debug/app-debug.apk "dist/TheHingeTimes-${VERSION}-debug.apk"
           cp app/build/outputs/apk/release/app-release.apk "dist/TheHingeTimes-${VERSION}.apk"
@@ -41,11 +47,27 @@ jobs:
           name: TheHingeTimes-apk
           path: dist/*.apk
 
-      - name: Release notes from CHANGELOG
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Is this version released yet?
+        id: rel
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.apk.outputs.version }}
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
-          awk -v v="## $VERSION" '$0 ~ "^"v {f=1; next} /^## / && f {exit} f' CHANGELOG.md > release-notes.md
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          elif [[ "$GITHUB_REF" == refs/heads/main ]] && ! gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Release notes from CHANGELOG
+        if: steps.rel.outputs.publish == 'true'
+        env:
+          VERSION: ${{ steps.apk.outputs.version }}
+        run: |
+          awk -v v="## $VERSION" 'index($0, v) == 1 {f=1; next} /^## / && f {exit} f' CHANGELOG.md > release-notes.md
           {
             echo
             echo "### Install"
@@ -54,10 +76,13 @@ jobs:
           } >> release-notes.md
           cat release-notes.md
 
-      - name: Publish the GitHub release with the APK
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Publish the GitHub release with the APKs
+        if: steps.rel.outputs.publish == 'true'
         uses: softprops/action-gh-release@v2
         with:
-          name: The Hinge Times ${{ github.ref_name }}
+          tag_name: v${{ steps.apk.outputs.version }}
+          target_commitish: ${{ github.sha }}
+          name: The Hinge Times v${{ steps.apk.outputs.version }}
           body_path: release-notes.md
           files: dist/*.apk
+          make_latest: true

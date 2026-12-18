@@ -17,13 +17,17 @@ Unfold the phone and the edition opens as a two-page spread, with the hinge as t
 
 ## Install
 
-1. Open the [Actions tab](../../actions), choose the latest **Build APK** run, and download **TheHingeTimes-apk**.
-2. Unzip it and copy `TheHingeTimes-<version>.apk` to your phone.
+1. On your phone, open the [latest release](../../releases/latest).
+2. Under **Assets**, tap `TheHingeTimes-<version>.apk` to download it.
 3. Open it and allow installing from that source when Android asks.
 
-Tagged versions (`v0.1.0` and up) also attach the APK to the [Releases](../../releases) page.
+Every push to `main` also builds the APKs; you can find them under the [Actions tab](../../actions) as **TheHingeTimes-apk**.
 
 > The release APK is signed with a debug key so it installs straight away. Sign it with your own key before publishing to a store.
+
+### Releasing a new version
+
+Bump `versionName` (and `versionCode`) in `app/build.gradle.kts`, add a `## <version> — <date>` section at the top of `CHANGELOG.md`, and push to `main`. The workflow tags `v<version>` and publishes a release with the APKs and that CHANGELOG section as its notes.
 
 ## Build it yourself
 
