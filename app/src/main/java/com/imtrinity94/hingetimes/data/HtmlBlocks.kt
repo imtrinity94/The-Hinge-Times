@@ -279,10 +279,12 @@ object HtmlBlocks {
     }
 
     private fun addImage(img: Element, caption: String, out: MutableList<Block>) {
-        val src = sequenceOf("abs:data-large-file", "abs:data-src", "abs:data-lazy-src", "abs:src", "abs:data-orig-file")
+        val plain = sequenceOf("abs:data-large-file", "abs:data-src", "abs:data-lazy-src", "abs:src", "abs:data-orig-file")
             .map { img.attr(it) }
             .firstOrNull { it.startsWith("http") }
-            ?: return
+        val picked = plain?.takeUnless { ImageUrls.isCropped(it) } ?: ImageUrls.largestFromSrcset(img) ?: plain ?: return
+        // Ask for the whole picture, never a cropped slice of it.
+        val src = ImageUrls.uncrop(picked)
         val w = img.attr("width").toIntOrNull()
         val h = img.attr("height").toIntOrNull()
         if ((w != null && w < 80) || (h != null && h < 60)) return // tracking pixels, emoji, icons
@@ -292,8 +294,11 @@ object HtmlBlocks {
         if (out.any { it is Block.Image && it.url == src }) return
         val cap = caption.ifBlank { img.attr("alt").trim().takeIf { it.length in 4..160 }.orEmpty() }
         // Size, for fitting the whole picture on the page: width/height attributes, or WordPress's data-orig-size.
-        var iw = w ?: 0
-        var ih = h ?: 0
+        // The width/height attributes describe the cropped slice, not the picture, when the page used a crop:
+        // leave the size unknown so it's read from the picture itself.
+        val sizeTrusted = !ImageUrls.isCropped(picked) && !(plain != null && ImageUrls.isCropped(plain))
+        var iw = if (sizeTrusted) w ?: 0 else 0
+        var ih = if (sizeTrusted) h ?: 0 else 0
         if (iw <= 0 || ih <= 0) {
             val orig = img.attr("data-orig-size").split(",").mapNotNull { it.trim().toIntOrNull() }
             if (orig.size == 2) { iw = orig[0]; ih = orig[1] }

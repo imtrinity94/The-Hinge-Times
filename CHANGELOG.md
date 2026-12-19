@@ -2,6 +2,11 @@
 
 All notable changes to The Hinge Times. Newest first.
 
+## 0.7.1 — 2026-12-19
+
+- Pictures from news sites (Android Police, XDA and others) now show whole. Their pages offer cropped slices of each picture (a landscape strip out of a tall phone screenshot, which could even look like an empty grey box); the paper now asks for the uncropped picture and prefers the largest version offered.
+- Pictures whose size the page doesn't give are measured from the start of the file during Update, so they get the right shape on the page. Sizes are remembered, so they're only read once.
+
 ## 0.7.0 — 2026-12-19
 
 - Star stories while reading: tap the small ☆ at the top right of any page to keep that story (★). Starred stories are stored whole, so they stay after they drop out of your feeds.

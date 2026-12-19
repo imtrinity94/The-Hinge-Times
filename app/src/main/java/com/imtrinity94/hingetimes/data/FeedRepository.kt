@@ -1,6 +1,7 @@
 package com.imtrinity94.hingetimes.data
 
 import android.content.Context
+import android.graphics.BitmapFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -15,6 +16,7 @@ import org.json.JSONObject
 import org.jsoup.Jsoup
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
 import java.net.URI
 import java.util.concurrent.TimeUnit
 
@@ -65,7 +67,10 @@ class FeedRepository(context: Context) {
     fun loadArticles(): List<Article> = runCatching {
         val arr = JSONArray(articlesFile.readText())
         (0 until arr.length()).map { articleFromJson(arr.getJSONObject(it)) }
-    }.getOrDefault(emptyList())
+    }.getOrDefault(emptyList()).also { list ->
+        // Picture sizes already read are remembered, so updates don't download them again.
+        list.forEach { a -> a.blocks.forEach { b -> if (b is Block.Image && b.w > 0 && b.h > 0) sizes[b.url] = b.w to b.h } }
+    }
 
     fun saveArticles(articles: List<Article>) {
         val arr = JSONArray()
@@ -153,6 +158,52 @@ class FeedRepository(context: Context) {
             all.sortedByDescending { it.dateMillis }.take(total) to errors
         }
 
+    /** Known picture sizes (address to width × height), filled from stored articles and by [imageSize]. */
+    private val sizes = ConcurrentHashMap<String, Pair<Int, Int>>()
+    private val probes = Semaphore(6)
+
+    private suspend fun withSizes(blocks: List<Block>): List<Block> = coroutineScope {
+        val need = blocks.filterIsInstance<Block.Image>().filter { it.w <= 0 || it.h <= 0 }.map { it.url }.distinct().take(10)
+        if (need.isEmpty()) return@coroutineScope blocks
+        val found = need.map { url -> async { url to imageSize(url) } }.awaitAll().toMap()
+        blocks.map { b ->
+            if (b is Block.Image && (b.w <= 0 || b.h <= 0)) found[b.url]?.let { (w, h) -> b.copy(w = w, h = h) } ?: b else b
+        }
+    }
+
+    /**
+     * Width and height of a picture, read from its first 128 KB (the header of a JPEG, PNG, WebP or GIF
+     * says its size), so the page can give it the right shape before it's shown.
+     */
+    private suspend fun imageSize(url: String): Pair<Int, Int>? {
+        sizes[url]?.let { return it }
+        val size = probes.withPermit {
+            runCatching {
+                val req = Request.Builder().url(url)
+                    .header("User-Agent", "Mozilla/5.0 (Linux; Android 14) TheHingeTimes (feed reader)")
+                    .header("Range", "bytes=0-131071")
+                    .build()
+                client.newCall(req).execute().use { resp ->
+                    if (!resp.isSuccessful) return@use null
+                    val source = resp.body?.source() ?: return@use null
+                    val buf = okio.Buffer()
+                    var total = 0L
+                    while (total < 131072L) {
+                        val n = source.read(buf, 131072L - total)
+                        if (n == -1L) break
+                        total += n
+                    }
+                    val bytes = buf.readByteArray()
+                    val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
+                    if (opts.outWidth > 0 && opts.outHeight > 0) opts.outWidth to opts.outHeight else null
+                }
+            }.getOrNull()
+        }
+        if (size != null) sizes[url] = size
+        return size
+    }
+
     private suspend fun fetchFeed(feed: Feed, perFeed: Int, pages: Semaphore): List<Article> = coroutineScope {
         val (xml, _) = get(feed.feedUrl)
         val parsed = FeedParser.parse(xml)
@@ -177,10 +228,15 @@ class FeedRepository(context: Context) {
             if (full != null && textLength(full) > textLength(blocks) * 1.5) blocks = full
         }
 
+        // Pictures whose size the page didn't give (or gave for a crop): read it from the start of the file.
+        blocks = withSizes(blocks)
+
         val title = item.title.ifBlank { "Untitled" }
         // The page's own title often repeats as the first heading.
         blocks = blocks.dropWhile { it is Block.Heading && it.text.equals(title, ignoreCase = true) }.toMutableList()
-        if (item.image != null && blocks.none { it is Block.Image }) blocks = listOf(Block.Image(item.image, "")) + blocks
+        if (item.image != null && blocks.none { it is Block.Image }) {
+            blocks = withSizes(listOf(Block.Image(ImageUrls.uncrop(item.image), ""))) + blocks
+        }
 
         val dek = if (item.content.isNotBlank() && item.description.isNotBlank()) {
             shorten(HtmlBlocks.plainText(item.description), 220)
