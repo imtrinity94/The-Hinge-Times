@@ -192,7 +192,7 @@ object HtmlBlocks {
             "h3" -> heading(node, 3, out)
             "h4", "h5", "h6" -> heading(node, 4, out)
             "pre" -> {
-                val t = node.wholeText().trimEnd().trimStart('\n')
+                val t = codeText(node)
                 if (t.isNotBlank()) out += Block.Code(t)
             }
             "ul", "ol" -> {
@@ -218,7 +218,7 @@ object HtmlBlocks {
                 val pre = node.selectFirst("pre")
                 when {
                     img != null -> addImage(img, node.selectFirst("figcaption")?.text()?.trim().orEmpty(), out)
-                    pre != null -> out += Block.Code(pre.wholeText().trimEnd())
+                    pre != null -> out += Block.Code(codeText(pre))
                     else -> walk(node, out)
                 }
             }
@@ -240,6 +240,33 @@ object HtmlBlocks {
             "hr" -> Unit
             else -> walk(node, out)
         }
+    }
+
+    /**
+     * Text of a code block with its line breaks. Code editors and highlighters often put each line in its own
+     * element (CodeMirror `div.cm-line`, Shiki/Prism `span.line`) with no newline characters between them,
+     * so every line element ends a line, and an empty one is a blank line.
+     */
+    private fun codeText(pre: Element): String {
+        val sb = StringBuilder()
+        val lineTags = setOf("div", "p", "li", "tr")
+        fun walkCode(n: Node) {
+            when (n) {
+                is TextNode -> sb.append(n.wholeText)
+                is Element -> {
+                    val tag = n.tagName().lowercase()
+                    if (tag == "br") { sb.append('\n'); return }
+                    val isLine = tag in lineTags || n.hasClass("line") || n.hasClass("cm-line") || n.hasClass("code-line")
+                    if (isLine && sb.isNotEmpty() && sb.last() != '\n') sb.append('\n')
+                    val start = sb.length
+                    n.childNodes().forEach { walkCode(it) }
+                    if (isLine && (sb.length == start || sb.last() != '\n')) sb.append('\n')
+                }
+                else -> Unit
+            }
+        }
+        pre.childNodes().forEach { walkCode(it) }
+        return sb.toString().replace("\u00A0", " ").trimEnd().trimStart('\n')
     }
 
     private fun heading(node: Element, level: Int, out: MutableList<Block>) {
