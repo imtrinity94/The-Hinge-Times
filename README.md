@@ -14,6 +14,8 @@ Unfold the phone and the edition opens as a two-page spread, with the hinge as t
 - **One source at a time.** Tap **Read** next to a source to read only that site.
 - **Formatting kept.** Bold, italic, inline code, headings, lists, quotes and code blocks print as on the site, and bold-only paragraphs that blogs use as section titles become headings. Excerpt-only feeds can be read in full from the website, if you turn that on for the source.
 - **Your way to read.** Paper, Sepia or Night; text size from 85% to 135%; Times, PT Serif, Crimson or PT Sans.
+- **A real front page.** Masthead, date, a lead story, columns and In brief, scrolling like a broadsheet; tap a story to open the paper there.
+- **Pictures whole.** Never cropped; tap one to view it full screen with zoom.
 - **Built for the fold.** Two pages when unfolded, one page when folded, and your place is kept as you switch.
 - **A real page turn.** Tap to turn, or drag a corner to curl the sheet over.
 - **Open the original.** Long-press any page to open the story in your browser.

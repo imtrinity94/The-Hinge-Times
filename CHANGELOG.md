@@ -2,7 +2,7 @@
 
 All notable changes to The Hinge Times. Newest first.
 
-## Unreleased
+## 0.5.0 — 2026-12-19
 
 - New front page, set like a broadsheet: volume, issue number and date, the masthead, a lead story with its picture, stories beside it, ruled rows of columns and In brief. It scrolls; tap any story to open the paper at that story, and Back returns to the front page.
 - The front page copes with any feed: a text lead when no story has a good picture, headline sizes that step down with length, cleaned summaries, at most two stories per source at the top, older stories only in In brief, and duplicates shown once. Folded, it becomes one column.
