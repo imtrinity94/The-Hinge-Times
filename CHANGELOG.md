@@ -2,6 +2,11 @@
 
 All notable changes to The Hinge Times. Newest first.
 
+## Unreleased
+
+- Front page: pictures no longer spill over the headlines and summaries next to them; each picture takes its own space at its own proportions.
+- Front page: the date and the edition time in the line under the masthead are no longer cut short.
+
 ## 0.5.1 — 2026-12-19
 
 - Picture viewer: swipe left or right to move between a story's pictures; the arrows and buttons now have a dark outlined circle so they show on light pictures too; the caption and zoom buttons stay clear of the navigation bar.

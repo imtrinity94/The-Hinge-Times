@@ -27,6 +27,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.IntrinsicMeasureScope
+import androidx.compose.ui.layout.LayoutModifier
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Constraints
+import kotlin.math.min
+import kotlin.math.roundToInt
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
@@ -165,11 +176,14 @@ private fun Masthead(
         )
         HorizontalDivider(color = Ink, thickness = 1.dp)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Small(date, Modifier.weight(1f))
+            // Date and edition keep their full width; the source list in the middle gives way first.
+            Small(date, Modifier)
             if (wide) {
-                Small(sourceNames.joinToString(" · "), Modifier.weight(2f), center = true)
+                Small(sourceNames.joinToString(" · "), Modifier.weight(1f).padding(horizontal = 16.dp), center = true)
+            } else {
+                Spacer(Modifier.weight(1f).padding(horizontal = 8.dp))
             }
-            Small(listOf(edition, "$totalStories stories").filter { it.isNotBlank() }.joinToString(" · "), Modifier.weight(1f), end = true)
+            Small(listOf(edition, "$totalStories stories").filter { it.isNotBlank() }.joinToString(" · "), Modifier, end = true)
         }
         HorizontalDivider(color = Ink, thickness = 3.dp)
     }
@@ -291,7 +305,7 @@ private fun Picture(url: String, w: Int, h: Int, s: FrontStory, maxH: Dp) {
         contentDescription = null,
         contentScale = ContentScale.Fit,
         colorFilter = toneMatrix(s.tone, pal.theme)?.let { ColorFilter.colorMatrix(it) },
-        modifier = Modifier.heightIn(max = maxH).fillMaxWidth().aspectRatio(aspect),
+        modifier = Modifier.fillMaxWidth().then(with(LocalDensity.current) { FitBox(aspect, maxH.toPx()) }).clipToBounds(),
     )
 }
 
@@ -351,3 +365,23 @@ private fun toRoman(n: Int): String {
     return sb.toString()
 }
 
+/**
+ * Sizes a picture to the column width at its own proportions, capped at a maximum height, and reports that
+ * height when a ruled row measures its cells first. Without this the row thinks the picture has no height
+ * and the picture spills over the headline and summary around it.
+ */
+private class FitBox(private val aspect: Float, private val maxHPx: Float) : LayoutModifier {
+    private fun heightFor(width: Int): Int = min(width / aspect, maxHPx).roundToInt().coerceAtLeast(1)
+
+    override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
+        val w = if (constraints.hasBoundedWidth) constraints.maxWidth else constraints.minWidth
+        val h = heightFor(w).coerceIn(constraints.minHeight, constraints.maxHeight)
+        val placeable = measurable.measure(Constraints.fixed(w, h))
+        return layout(w, h) { placeable.place(0, 0) }
+    }
+
+    override fun IntrinsicMeasureScope.minIntrinsicHeight(measurable: IntrinsicMeasurable, width: Int): Int = heightFor(width)
+    override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurable: IntrinsicMeasurable, width: Int): Int = heightFor(width)
+    override fun IntrinsicMeasureScope.minIntrinsicWidth(measurable: IntrinsicMeasurable, height: Int): Int = 0
+    override fun IntrinsicMeasureScope.maxIntrinsicWidth(measurable: IntrinsicMeasurable, height: Int): Int = 0
+}
