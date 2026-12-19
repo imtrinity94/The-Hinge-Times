@@ -4,6 +4,9 @@ All notable changes to The Hinge Times. Newest first.
 
 ## Unreleased
 
+- New front page, set like a broadsheet: volume, issue number and date, the masthead, a lead story with its picture, stories beside it, ruled rows of columns and In brief. It scrolls; tap any story to open the paper at that story, and Back returns to the front page.
+- The front page copes with any feed: a text lead when no story has a good picture, headline sizes that step down with length, cleaned summaries, at most two stories per source at the top, older stories only in In brief, and duplicates shown once. Folded, it becomes one column.
+- On a folded foldable, a small card suggests unfolding for the full front page, with a phone that opens twice and stops. "Not now" hides it for the day; "Don't show again" for good.
 - Pictures always show whole: no more cropping of tall screenshots or wide diagrams. A picture keeps its shape at full column width, and a very tall one can take a page to itself.
 - Tap a picture to open it full screen on black, in its own colours: pinch or double-tap to zoom, + and − buttons, ‹ › to move through the story's pictures, and the caption underneath. Back closes it.
 - Links in stories can be tapped and open in your browser. Taps elsewhere still turn the page.

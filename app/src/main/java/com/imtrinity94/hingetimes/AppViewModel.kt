@@ -82,6 +82,36 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         prefs.edit().putFloat("textScale", v).apply()
     }
 
+    /** When the edition was last fetched, shown as "Edition of 08:30" on the front page. */
+    private val _updatedAt = MutableStateFlow(prefs.getLong("updatedAt", 0L))
+    val updatedAt: StateFlow<Long> = _updatedAt.asStateFlow()
+
+    /** A story tapped on the front page; the reader opens at its first page, then clears this. */
+    private val _jumpTo = MutableStateFlow<String?>(null)
+    val jumpTo: StateFlow<String?> = _jumpTo.asStateFlow()
+
+    fun openArticle(id: String) {
+        showAll()
+        _jumpTo.value = id
+    }
+
+    fun jumpDone() { _jumpTo.value = null }
+
+    /** The "Unfold for the full front page" card: at most once a day, never again once declined. */
+    private val today: String get() = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT).format(java.util.Date())
+    private val _unfoldTip = MutableStateFlow(!prefs.getBoolean("unfoldNever", false) && prefs.getString("unfoldDay", "") != today)
+    val unfoldTip: StateFlow<Boolean> = _unfoldTip.asStateFlow()
+
+    fun unfoldNotNow() {
+        _unfoldTip.value = false
+        prefs.edit().putString("unfoldDay", today).apply()
+    }
+
+    fun unfoldNever() {
+        _unfoldTip.value = false
+        prefs.edit().putBoolean("unfoldNever", true).apply()
+    }
+
     /** Index of the page the reader is on, kept across folding and unfolding. */
     private val _page = MutableStateFlow(prefs.getInt("page", 0))
     val page: StateFlow<Int> = _page.asStateFlow()
@@ -136,6 +166,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     _articles.value = list
                     if (changed) setPage(0)
                     withContext(Dispatchers.IO) { repo.saveArticles(list) }
+                    _updatedAt.value = System.currentTimeMillis()
+                    prefs.edit().putLong("updatedAt", _updatedAt.value).apply()
                 }
                 if (errors.isNotEmpty()) _message.value = "Couldn't update: " + errors.joinToString(", ")
             } finally {

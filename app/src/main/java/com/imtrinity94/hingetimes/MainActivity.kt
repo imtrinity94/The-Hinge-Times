@@ -1,7 +1,13 @@
 package com.imtrinity94.hingetimes
 
 import android.graphics.Color as AndroidColor
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
+import androidx.compose.ui.Alignment
+import com.imtrinity94.hingetimes.ui.front.FrontPage
+import com.imtrinity94.hingetimes.ui.front.FrontPicker
+import com.imtrinity94.hingetimes.ui.front.UnfoldPrompt
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -47,6 +53,9 @@ class MainActivity : ComponentActivity() {
         )
         super.onCreate(savedInstanceState)
         val layoutInfo = WindowInfoTracker.getOrCreate(this).windowLayoutInfo(this)
+        // A hinge sensor means a foldable, even while it's folded (when no fold is reported).
+        val isFoldable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+            packageManager.hasSystemFeature(PackageManager.FEATURE_SENSOR_HINGE_ANGLE)
         setContent {
             val reading by vm.reading.collectAsStateWithLifecycle()
             // Status and navigation bar icons follow the paper: dark icons on light paper, light icons at night.
@@ -58,14 +67,14 @@ class MainActivity : ComponentActivity() {
             HingeTimesTheme(reading.theme) {
                 val info by layoutInfo.collectAsStateWithLifecycle(initialValue = null)
                 val fold = info?.displayFeatures?.filterIsInstance<FoldingFeature>()?.firstOrNull()
-                App(vm, reading, foldIsVertical = fold?.orientation == FoldingFeature.Orientation.VERTICAL)
+                App(vm, reading, foldIsVertical = fold?.orientation == FoldingFeature.Orientation.VERTICAL, isFoldable = isFoldable)
             }
         }
     }
 }
 
 @Composable
-private fun App(vm: AppViewModel, reading: ReadingSettings, foldIsVertical: Boolean) {
+private fun App(vm: AppViewModel, reading: ReadingSettings, foldIsVertical: Boolean, isFoldable: Boolean) {
     val feeds by vm.feeds.collectAsStateWithLifecycle()
     val articles by vm.articles.collectAsStateWithLifecycle()
     val refreshing by vm.refreshing.collectAsStateWithLifecycle()
@@ -74,14 +83,29 @@ private fun App(vm: AppViewModel, reading: ReadingSettings, foldIsVertical: Bool
     val discover by vm.discover.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
     val onlySource by vm.onlySource.collectAsStateWithLifecycle()
+    val updatedAt by vm.updatedAt.collectAsStateWithLifecycle()
+    val jumpTo by vm.jumpTo.collectAsStateWithLifecycle()
+    val unfoldTip by vm.unfoldTip.collectAsStateWithLifecycle()
     val feedTones = remember(feeds) { feeds.mapNotNull { f -> f.tone?.let { f.feedUrl to it } }.toMap() }
+    val edition = remember(articles) { articles.take(60) }
     val shown = remember(articles, onlySource) {
         val only = onlySource
-        if (only == null) articles.take(60) else articles.filter { it.feedUrl == only }
+        if (only == null) edition else articles.filter { it.feedUrl == only }
     }
+    val front = remember(edition, feedTones, tone) { FrontPicker.build(edition, toneFor = { url -> feedTones[url] ?: tone }) }
     val onlyTitle = feeds.firstOrNull { it.feedUrl == onlySource }?.title
-    var screen by rememberSaveable { mutableStateOf("reader") }
+    // "front" (the front page), "reader" (the paged paper), "sources", "settings".
+    var screen by rememberSaveable { mutableStateOf("front") }
+    var mainScreen by rememberSaveable { mutableStateOf("front") }
+    fun open(to: String) {
+        if (to == "front" || to == "reader") mainScreen = to
+        screen = to
+    }
     val context = LocalContext.current
+    val reduceMotion = remember {
+        runCatching { android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
+            .getOrDefault(false)
+    }
 
     LaunchedEffect(message) {
         message?.let {
@@ -94,50 +118,82 @@ private fun App(vm: AppViewModel, reading: ReadingSettings, foldIsVertical: Bool
         // Two pages when unfolded (a vertical hinge) or on any screen wide enough for two columns.
         val spread = foldIsVertical || maxWidth >= 600.dp
         Box(Modifier.fillMaxSize()) {
-            if (screen == "settings") {
-                BackHandler { screen = "reader" }
-                SettingsScreen(
-                    settings = reading,
-                    spread = spread,
-                    onTheme = vm::setTheme,
-                    onFont = vm::setFont,
-                    onTextScale = vm::setTextScale,
-                    onBack = { screen = "reader" },
-                )
-            } else if (screen == "sources") {
-                BackHandler { screen = "reader" }
-                SourcesScreen(
-                    feeds = feeds,
-                    discover = discover,
-                    tone = tone,
-                    spread = spread,
-                    onDiscover = vm::discover,
-                    onSubscribe = vm::subscribe,
-                    onUnsubscribe = vm::unsubscribe,
-                    onUpdate = vm::updateFeed,
-                    onTone = vm::setTone,
-                    onRead = { vm.resetDiscover(); vm.showAll(); screen = "reader" },
-                    onReadOnly = { f -> vm.resetDiscover(); vm.readOnly(f); screen = "reader" },
-                )
-            } else {
-                // Back from a single source returns to Sources, where its Read button was tapped.
-                BackHandler(enabled = onlySource != null) { vm.showAll(); screen = "sources" }
-                ReaderScreen(
-                    articles = shown,
-                    hasFeeds = feeds.isNotEmpty(),
-                    refreshing = refreshing,
-                    defaultTone = tone,
-                    feedTones = feedTones,
-                    onlySource = onlyTitle,
-                    spread = spread,
-                    page = page,
-                    onPageChange = vm::setPage,
-                    onOpenSources = { screen = "sources" },
-                    onRefresh = vm::refresh,
-                    onShowAll = vm::showAll,
-                    onOpenSettings = { screen = "settings" },
-                    reading = reading,
-                )
+            when {
+                screen == "settings" -> {
+                    BackHandler { open(mainScreen) }
+                    SettingsScreen(
+                        settings = reading,
+                        spread = spread,
+                        onTheme = vm::setTheme,
+                        onFont = vm::setFont,
+                        onTextScale = vm::setTextScale,
+                        onBack = { open(mainScreen) },
+                    )
+                }
+                screen == "sources" -> {
+                    BackHandler { open(mainScreen) }
+                    SourcesScreen(
+                        feeds = feeds,
+                        discover = discover,
+                        tone = tone,
+                        spread = spread,
+                        onDiscover = vm::discover,
+                        onSubscribe = vm::subscribe,
+                        onUnsubscribe = vm::unsubscribe,
+                        onUpdate = vm::updateFeed,
+                        onTone = vm::setTone,
+                        onRead = { vm.resetDiscover(); vm.showAll(); open("front") },
+                        onReadOnly = { f -> vm.resetDiscover(); vm.readOnly(f); open("reader") },
+                    )
+                }
+                screen == "front" && edition.isNotEmpty() -> {
+                    FrontPage(
+                        edition = front,
+                        sourceNames = feeds.map { it.title },
+                        totalStories = edition.size,
+                        updatedAt = updatedAt,
+                        refreshing = refreshing,
+                        font = reading.font,
+                        textScale = reading.textScale,
+                        onOpen = { a -> vm.openArticle(a.id); open("reader") },
+                        onRefresh = vm::refresh,
+                        onOpenSources = { open("sources") },
+                        onOpenSettings = { open("settings") },
+                        onReadAll = { vm.showAll(); vm.setPage(0); open("reader") },
+                    )
+                    if (isFoldable && !spread && unfoldTip) {
+                        UnfoldPrompt(
+                            reduceMotion = reduceMotion,
+                            onNotNow = vm::unfoldNotNow,
+                            onNever = vm::unfoldNever,
+                            modifier = Modifier.align(Alignment.BottomCenter),
+                        )
+                    }
+                }
+                else -> {
+                    // Back from a single source returns to Sources (where its Read button was tapped);
+                    // back from the full paper returns to the front page.
+                    BackHandler(enabled = onlySource != null) { vm.showAll(); open("sources") }
+                    BackHandler(enabled = onlySource == null && edition.isNotEmpty()) { open("front") }
+                    ReaderScreen(
+                        articles = shown,
+                        hasFeeds = feeds.isNotEmpty(),
+                        refreshing = refreshing,
+                        defaultTone = tone,
+                        feedTones = feedTones,
+                        onlySource = onlyTitle,
+                        spread = spread,
+                        page = page,
+                        onPageChange = vm::setPage,
+                        onOpenSources = { open("sources") },
+                        onRefresh = vm::refresh,
+                        onShowAll = vm::showAll,
+                        onOpenSettings = { open("settings") },
+                        reading = reading,
+                        jumpTo = jumpTo,
+                        onJumped = vm::jumpDone,
+                    )
+                }
             }
         }
     }

@@ -73,6 +73,8 @@ fun ReaderScreen(
     onShowAll: () -> Unit,
     onOpenSettings: () -> Unit,
     reading: ReadingSettings,
+    jumpTo: String? = null,
+    onJumped: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val reduceMotion = remember {
@@ -146,6 +148,7 @@ fun ReaderScreen(
                 else -> Edition(
                     articles, defaultTone, feedTones, reading, spread, page, onPageChange, reduceMotion,
                     endNote = if (onlySource != null) "That's all from $onlySource for now." else "That's the end of today's edition.",
+                    jumpTo = jumpTo, onJumped = onJumped,
                 ) { url ->
                     if (url.isNotBlank()) runCatching {
                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -167,6 +170,8 @@ private fun Edition(
     onPageChange: (Int) -> Unit,
     reduceMotion: Boolean,
     endNote: String,
+    jumpTo: String?,
+    onJumped: () -> Unit,
     openLink: (String) -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -193,6 +198,14 @@ private fun Edition(
             // One extra page at the end says the edition is over, so a turn past the last story never looks stuck.
             val count = list.size + 1
             LaunchedEffect(count) { if (page >= count) onPageChange(0) }
+            // Opened from the front page: go to the first page of that story.
+            LaunchedEffect(list, jumpTo) {
+                if (jumpTo != null) {
+                    val idx = list.indexOfFirst { it.article.id == jumpTo }
+                    if (idx >= 0) onPageChange(idx)
+                    onJumped()
+                }
+            }
             BookView(
                 pageCount = count,
                 spread = spread,

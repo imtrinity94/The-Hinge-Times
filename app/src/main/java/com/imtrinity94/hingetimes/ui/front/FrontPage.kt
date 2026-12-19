@@ -1,0 +1,360 @@
+package com.imtrinity94.hingetimes.ui.front
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.VerticalDivider
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
+import com.imtrinity94.hingetimes.data.Article
+import com.imtrinity94.hingetimes.ui.theme.BodyFont
+import com.imtrinity94.hingetimes.ui.theme.Ink
+import com.imtrinity94.hingetimes.ui.theme.InkSoft
+import com.imtrinity94.hingetimes.ui.theme.LocalPalette
+import com.imtrinity94.hingetimes.ui.theme.Masthead
+import com.imtrinity94.hingetimes.ui.theme.Rule
+import com.imtrinity94.hingetimes.ui.theme.Tinos
+import com.imtrinity94.hingetimes.ui.theme.familyFor
+import com.imtrinity94.hingetimes.ui.theme.opticalScale
+import com.imtrinity94.hingetimes.ui.theme.toneMatrix
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+
+/**
+ * The front page: masthead, date line, a lead story, stories beside it, ruled rows of columns and In brief.
+ * It scrolls like a broadsheet; tapping a story opens the paged reader at that story.
+ * Wide screens (unfolded) get columns; narrow screens (folded) get one column.
+ */
+@Composable
+fun FrontPage(
+    edition: FrontEdition,
+    sourceNames: List<String>,
+    totalStories: Int,
+    updatedAt: Long,
+    refreshing: Boolean,
+    font: BodyFont,
+    textScale: Float,
+    onOpen: (Article) -> Unit,
+    onRefresh: () -> Unit,
+    onOpenSources: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onReadAll: () -> Unit,
+) {
+    val family = familyFor(font)
+    val k = textScale * opticalScale(font)
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val wide = maxWidth >= 600.dp
+        val veryWide = maxWidth >= 900.dp
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = if (wide) 28.dp else 16.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Masthead(wide, sourceNames, totalStories, updatedAt, refreshing, onRefresh, onOpenSources, onOpenSettings)
+            val lead = edition.lead
+            if (lead != null) {
+                if (wide) WideLead(lead, edition.side, family, k, onOpen) else NarrowStory(lead, family, k, true, onOpen)
+            }
+            if (wide) {
+                if (edition.row1.isNotEmpty()) {
+                    HorizontalDivider(color = Ink, thickness = 3.dp)
+                    val cols = if (veryWide) 4 else 2
+                    edition.row1.chunked(cols).forEachIndexed { i, chunk ->
+                        if (i > 0) HorizontalDivider(color = Rule)
+                        ColumnsRow(chunk.map { s -> @Composable { StoryBlock(s, family, k, 18f, pictureH = 110.dp, onOpen = onOpen) } }, cols)
+                    }
+                }
+                if (edition.row2.isNotEmpty() || edition.brief.isNotEmpty()) {
+                    HorizontalDivider(color = Ink, thickness = 1.dp)
+                    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+                        edition.row2.getOrNull(0)?.let { s ->
+                            Box(Modifier.weight(4f)) { StoryBlock(s, family, k, 20f, pictureH = 140.dp, onOpen = onOpen) }
+                            VerticalDivider(color = Rule, modifier = Modifier.padding(horizontal = 10.dp))
+                        }
+                        edition.row2.getOrNull(1)?.let { s ->
+                            Box(Modifier.weight(5f)) { StoryBlock(s, family, k, 22f, pictureH = null, onOpen = onOpen) }
+                            VerticalDivider(color = Rule, modifier = Modifier.padding(horizontal = 10.dp))
+                        }
+                        Box(Modifier.weight(3f)) { Brief(edition.brief, family, k, onOpen) }
+                    }
+                }
+            } else {
+                (edition.side + edition.row1 + edition.row2).forEach { s ->
+                    HorizontalDivider(color = Rule)
+                    NarrowStory(s, family, k, false, onOpen)
+                }
+                if (edition.brief.isNotEmpty()) {
+                    HorizontalDivider(color = Ink)
+                    Brief(edition.brief, family, k, onOpen)
+                }
+            }
+            Box(
+                Modifier.fillMaxWidth().background(Ink).clickable(role = Role.Button, onClick = onReadAll).padding(10.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    "READ TODAY'S PAPER FROM PAGE ONE ›", fontFamily = Tinos, fontSize = 13.sp, letterSpacing = 1.4.sp,
+                    color = LocalPalette.current.paper, textAlign = TextAlign.Center,
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+        }
+    }
+}
+
+@Composable
+private fun Masthead(
+    wide: Boolean,
+    sourceNames: List<String>,
+    totalStories: Int,
+    updatedAt: Long,
+    refreshing: Boolean,
+    onRefresh: () -> Unit,
+    onOpenSources: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
+    val cal = Calendar.getInstance()
+    val volume = toRoman(cal.get(Calendar.YEAR) - 2025)
+    val number = cal.get(Calendar.DAY_OF_YEAR)
+    val date = SimpleDateFormat(if (wide) "EEEE, d MMMM yyyy" else "EEE, d MMM yyyy", Locale.ENGLISH).format(Date())
+    val edition = if (updatedAt > 0) "Edition of " + SimpleDateFormat("HH:mm", Locale.ENGLISH).format(Date(updatedAt)) else ""
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Small("Vol. $volume · No. $number", Modifier.weight(1f))
+            HeaderLink(if (refreshing) "Updating…" else "Update", enabled = !refreshing, onClick = onRefresh)
+            HeaderLink("Sources", enabled = true, onClick = onOpenSources)
+            HeaderLink("Aa", enabled = true, onClick = onOpenSettings)
+        }
+        HorizontalDivider(color = Ink, thickness = 1.dp)
+        Text(
+            "The Hinge Times", fontFamily = Masthead, fontSize = if (wide) 64.sp else 36.sp, color = Ink,
+            textAlign = TextAlign.Center, maxLines = 1,
+            modifier = Modifier.fillMaxWidth().clickable(onClickLabel = "Open sources", role = Role.Button, onClick = onOpenSources),
+        )
+        HorizontalDivider(color = Ink, thickness = 1.dp)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Small(date, Modifier.weight(1f))
+            if (wide) {
+                Small(sourceNames.joinToString(" · "), Modifier.weight(2f), center = true)
+            }
+            Small(listOf(edition, "$totalStories stories").filter { it.isNotBlank() }.joinToString(" · "), Modifier.weight(1f), end = true)
+        }
+        HorizontalDivider(color = Ink, thickness = 3.dp)
+    }
+}
+
+@Composable
+private fun WideLead(lead: FrontStory, side: List<FrontStory>, family: FontFamily, k: Float, onOpen: (Article) -> Unit) {
+    val hasPicture = lead.picture != null
+    Column(
+        Modifier.fillMaxWidth().clickable(role = Role.Button) { onOpen(lead.article) },
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Kicker(lead.article.source)
+        val size = leadSize(lead.article.title, if (hasPicture) 1f else 1.15f) * k
+        Text(
+            lead.article.title, fontFamily = family, fontWeight = FontWeight.Bold, fontSize = size.sp, lineHeight = (size * 1.1f).sp,
+            color = Ink, textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 24.dp),
+        )
+        if (!hasPicture && lead.summary.isNotBlank()) {
+            // Text lead: the summary becomes a pull quote.
+            Text(
+                "“${lead.summary}”", fontFamily = family, fontStyle = FontStyle.Italic, fontSize = (22f * k).sp, lineHeight = (30f * k).sp,
+                color = InkSoft, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 56.dp, vertical = 6.dp),
+            )
+        }
+    }
+    HorizontalDivider(color = Ink, thickness = 1.dp)
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+        Column(
+            Modifier.weight(7f).clickable(role = Role.Button) { onOpen(lead.article) },
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            lead.picture?.let { Picture(it.url, it.w, it.h, lead, maxH = 360.dp) }
+            if (hasPicture && lead.summary.isNotBlank()) Body(lead.summary, family, k, 16f)
+            Text("Continued in the paper ›", fontFamily = Tinos, fontStyle = FontStyle.Italic, fontSize = 13.sp, color = InkSoft)
+        }
+        if (side.isNotEmpty()) {
+            VerticalDivider(color = Rule, modifier = Modifier.padding(horizontal = 14.dp))
+            Column(Modifier.weight(5f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                side.forEachIndexed { i, s ->
+                    if (i > 0) HorizontalDivider(color = Ink)
+                    StoryBlock(s, family, k, if (i == 0) 22f else 19f, pictureH = if (i == 0) 150.dp else null, onOpen = onOpen)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ColumnsRow(cells: List<@Composable () -> Unit>, cols: Int) {
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+        for (i in 0 until cols) {
+            if (i > 0) VerticalDivider(color = Rule, modifier = Modifier.padding(horizontal = 10.dp))
+            Box(Modifier.weight(1f)) { cells.getOrNull(i)?.invoke() }
+        }
+    }
+}
+
+/** A story in a column: source, headline (sized to its length), picture, summary. */
+@Composable
+private fun StoryBlock(s: FrontStory, family: FontFamily, k: Float, base: Float, pictureH: Dp?, onOpen: (Article) -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().clickable(role = Role.Button) { onOpen(s.article) },
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Kicker(s.article.source)
+        val size = storySize(s.article.title, base) * k
+        Text(
+            s.article.title, fontFamily = family, fontWeight = FontWeight.Bold, fontSize = size.sp, lineHeight = (size * 1.15f).sp,
+            color = Ink, maxLines = 4, overflow = TextOverflow.Ellipsis,
+        )
+        if (pictureH != null) s.picture?.let { Picture(it.url, it.w, it.h, s, maxH = pictureH) }
+        if (s.summary.isNotBlank()) Body(s.summary, family, k, 14f, maxLines = 6)
+    }
+}
+
+/** One-column story for the folded screen: headline, then the picture whole, then the summary. */
+@Composable
+private fun NarrowStory(s: FrontStory, family: FontFamily, k: Float, lead: Boolean, onOpen: (Article) -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().clickable(role = Role.Button) { onOpen(s.article) },
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Kicker(s.article.source)
+        val size = (if (lead) leadSize(s.article.title, 0.62f) else storySize(s.article.title, 18f)) * k
+        Text(
+            s.article.title, fontFamily = family, fontWeight = FontWeight.Bold, fontSize = size.sp, lineHeight = (size * 1.15f).sp,
+            color = Ink, maxLines = if (lead) 4 else 3, overflow = TextOverflow.Ellipsis,
+        )
+        s.picture?.let { Picture(it.url, it.w, it.h, s, maxH = if (lead) 240.dp else 150.dp) }
+        if (s.summary.isNotBlank()) Body(s.summary, family, k, if (lead) 15f else 14f, maxLines = if (lead) 6 else 3)
+    }
+}
+
+@Composable
+private fun Brief(stories: List<FrontStory>, family: FontFamily, k: Float, onOpen: (Article) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Kicker("In brief")
+        stories.forEachIndexed { i, s ->
+            if (i > 0) HorizontalDivider(color = Rule)
+            Column(Modifier.fillMaxWidth().clickable(role = Role.Button) { onOpen(s.article) }) {
+                Text(
+                    s.article.title, fontFamily = family, fontSize = (14f * k).sp, lineHeight = (19f * k).sp, color = Ink,
+                    maxLines = 3, overflow = TextOverflow.Ellipsis,
+                )
+                Text(s.article.source, fontFamily = Tinos, fontStyle = FontStyle.Italic, fontSize = 11.sp, color = InkSoft)
+            }
+        }
+    }
+}
+
+/**
+ * The whole picture, never cropped: its own shape at the column width, no taller than [maxH].
+ * Unknown sizes get a 16:10 box with the picture fitted inside it.
+ */
+@Composable
+private fun Picture(url: String, w: Int, h: Int, s: FrontStory, maxH: Dp) {
+    val pal = LocalPalette.current
+    // Width / height of the picture; unknown sizes get a 16:10 box. Plain modifiers (no BoxWithConstraints),
+    // so the ruled rows can measure it.
+    val aspect = if (w > 0 && h > 0) w.toFloat() / h else 1.6f
+    AsyncImage(
+        model = url,
+        contentDescription = null,
+        contentScale = ContentScale.Fit,
+        colorFilter = toneMatrix(s.tone, pal.theme)?.let { ColorFilter.colorMatrix(it) },
+        modifier = Modifier.heightIn(max = maxH).fillMaxWidth().aspectRatio(aspect),
+    )
+}
+
+@Composable
+private fun Body(text: String, family: FontFamily, k: Float, size: Float, maxLines: Int = Int.MAX_VALUE) {
+    Text(
+        text, fontFamily = family, fontSize = (size * k).sp, lineHeight = (size * 1.45f * k).sp, color = Ink,
+        textAlign = TextAlign.Justify, maxLines = maxLines, overflow = TextOverflow.Ellipsis,
+    )
+}
+
+@Composable
+private fun Kicker(text: String) {
+    Text(
+        text.uppercase(), fontFamily = Tinos, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 1.4.sp,
+        color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
+    )
+}
+
+@Composable
+private fun Small(text: String, modifier: Modifier, center: Boolean = false, end: Boolean = false) {
+    Text(
+        text.uppercase(), fontFamily = Tinos, fontSize = 11.sp, letterSpacing = 1.2.sp, color = InkSoft,
+        maxLines = 1, overflow = TextOverflow.Ellipsis,
+        textAlign = when { center -> TextAlign.Center; end -> TextAlign.End; else -> TextAlign.Start },
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun HeaderLink(label: String, enabled: Boolean, onClick: () -> Unit) {
+    TextButton(onClick = onClick, enabled = enabled, contentPadding = PaddingValues(horizontal = 8.dp), modifier = Modifier.heightIn(min = 44.dp)) {
+        Text(label, fontFamily = Tinos, fontSize = 14.sp, color = if (enabled) Ink else InkSoft, maxLines = 1, softWrap = false)
+    }
+}
+
+/** Lead headline size steps down with length, so it stays within three lines. */
+private fun leadSize(title: String, factor: Float): Float = factor * when {
+    title.length <= 50 -> 46f
+    title.length <= 80 -> 40f
+    title.length <= 110 -> 34f
+    else -> 30f
+}
+
+private fun storySize(title: String, base: Float): Float = when {
+    title.length <= 60 -> base
+    title.length <= 100 -> base * 0.92f
+    else -> base * 0.85f
+}
+
+private fun toRoman(n: Int): String {
+    if (n <= 0) return "I"
+    val values = listOf(10 to "X", 9 to "IX", 5 to "V", 4 to "IV", 1 to "I")
+    var x = n
+    val sb = StringBuilder()
+    for ((v, s) in values) while (x >= v) { sb.append(s); x -= v }
+    return sb.toString()
+}
+
