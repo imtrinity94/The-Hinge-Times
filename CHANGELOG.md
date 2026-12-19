@@ -2,14 +2,15 @@
 
 All notable changes to The Hinge Times. Newest first.
 
-## Unreleased
+## 0.4.0 — 2026-12-19
 
+- Coming from 0.3.0 or earlier? Uninstall once before installing (those builds used a different signing key). From 0.3.1 on, updates install over each other.
 - New app icon, "Split at the Hinge": THT on an open sepia spread, each page tilted like a newspaper held open, with the H split at the fold and newspaper lines above and below. Includes a monochrome version for Android's themed icons, and the 512 px Play Store icon.
 - Fixed: code blocks from sites that put each line in its own element (CodeMirror, Shiki, Prism highlighters, as on cloudblogger.co.in) lost their line breaks and ran onto one line. They now keep every line, including blank ones.
 - Targets Android 16 (API level 36), as Google Play requires for new apps and updates since 31 August 2026. Built with Android Gradle Plugin 8.10.1.
 - Full articles are now opt-in for each source: "Read full articles from the website" when subscribing or under Edit. Off by default, so the paper shows what each feed publishes and links to the original.
 - Reading settings: Paper is marked as recommended, the developer's pick for the newspaper feel; Sepia and Night stay equal choices.
-- Google Play preparation: the build makes a Play App Bundle (.aab) signed with a private upload key from GitHub secrets, kept as a private Actions artifact. Added a privacy policy, store listing text, Play Console answers, a 512 px icon, a feature graphic and a step-by-step publishing guide (docs/play-store/).
+- Google Play preparation: the build makes a Play App Bundle (.aab) signed with a private upload key from GitHub secrets, kept as a private Actions artifact. Added a privacy policy, store listing text, Play Console answers, a 512 px icon, a feature graphic and a step-by-step publishing guide (docs/play-store/). The repo preview image now shows the new icon.
 
 ## 0.3.1 — 2026-12-19
 
