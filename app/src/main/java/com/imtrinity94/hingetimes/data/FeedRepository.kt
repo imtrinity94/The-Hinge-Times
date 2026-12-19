@@ -165,27 +165,59 @@ class FeedRepository(context: Context) {
     private suspend fun withSizes(blocks: List<Block>): List<Block> = coroutineScope {
         val need = blocks.filterIsInstance<Block.Image>().filter { it.w <= 0 || it.h <= 0 }.map { it.url }.distinct().take(10)
         if (need.isEmpty()) return@coroutineScope blocks
-        val found = need.map { url -> async { url to imageSize(url) } }.awaitAll().toMap()
-        blocks.map { b ->
-            if (b is Block.Image && (b.w <= 0 || b.h <= 0)) found[b.url]?.let { (w, h) -> b.copy(w = w, h = h) } ?: b else b
+        val found = need.map { url -> async { url to locate(url) } }.awaitAll().toMap()
+        blocks.mapNotNull { b ->
+            if (b !is Block.Image || (b.w > 0 && b.h > 0)) return@mapNotNull b
+            when (val r = found[b.url]) {
+                is Probe.Found -> b.copy(url = r.url, w = r.w, h = r.h)
+                // The address is dead and no repair worked: leave the picture out rather than an empty space.
+                Probe.Missing -> null
+                else -> b
+            }
         }
+    }
+
+    private sealed interface Probe {
+        data class Found(val url: String, val w: Int, val h: Int) : Probe
+        data object Missing : Probe
+        data object Unknown : Probe
+    }
+
+    /**
+     * Reads a picture's size; when the address is dead (404), tries the usual repair first: some blogs'
+     * feeds repeat a folder in picture addresses (".../cma/cma/img/x.png" for ".../cma/img/x.png").
+     */
+    private suspend fun locate(url: String): Probe {
+        val first = imageSize(url)
+        if (first !is Probe.Missing) return first
+        val repaired = collapseRepeatedFolder(url) ?: return first
+        return when (val second = imageSize(repaired)) {
+            is Probe.Found -> second
+            else -> first
+        }
+    }
+
+    private fun collapseRepeatedFolder(url: String): String? {
+        val fixed = url.replace(Regex("""(?<=/)([^/?#]+)/\1(?=/)"""), "$1")
+        return fixed.takeIf { it != url }
     }
 
     /**
      * Width and height of a picture, read from its first 128 KB (the header of a JPEG, PNG, WebP or GIF
      * says its size), so the page can give it the right shape before it's shown.
      */
-    private suspend fun imageSize(url: String): Pair<Int, Int>? {
-        sizes[url]?.let { return it }
-        val size = probes.withPermit {
+    private suspend fun imageSize(url: String): Probe {
+        sizes[url]?.let { return Probe.Found(url, it.first, it.second) }
+        val result = probes.withPermit {
             runCatching {
                 val req = Request.Builder().url(url)
                     .header("User-Agent", "Mozilla/5.0 (Linux; Android 14) TheHingeTimes (feed reader)")
                     .header("Range", "bytes=0-131071")
                     .build()
                 client.newCall(req).execute().use { resp ->
-                    if (!resp.isSuccessful) return@use null
-                    val source = resp.body?.source() ?: return@use null
+                    if (resp.code == 404 || resp.code == 410) return@use Probe.Missing
+                    if (!resp.isSuccessful) return@use Probe.Unknown
+                    val source = resp.body?.source() ?: return@use Probe.Unknown
                     val buf = okio.Buffer()
                     var total = 0L
                     while (total < 131072L) {
@@ -196,12 +228,12 @@ class FeedRepository(context: Context) {
                     val bytes = buf.readByteArray()
                     val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                     BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
-                    if (opts.outWidth > 0 && opts.outHeight > 0) opts.outWidth to opts.outHeight else null
+                    if (opts.outWidth > 0 && opts.outHeight > 0) Probe.Found(url, opts.outWidth, opts.outHeight) else Probe.Unknown
                 }
-            }.getOrNull()
+            }.getOrDefault(Probe.Unknown)
         }
-        if (size != null) sizes[url] = size
-        return size
+        if (result is Probe.Found) sizes[url] = result.w to result.h
+        return result
     }
 
     private suspend fun fetchFeed(feed: Feed, perFeed: Int, pages: Semaphore): List<Article> = coroutineScope {

@@ -2,6 +2,11 @@
 
 All notable changes to The Hinge Times. Newest first.
 
+## 0.7.3 — 2026-12-19
+
+- Pictures with a broken address in the feed are repaired where possible: some blogs' feeds repeat a folder in picture addresses (Krisztian Kuklis's CMA feed has ".../cma/cma/img/..." for ".../cma/img/..."), so the picture doesn't exist there. When a picture's address is dead, the paper tries the address with the repeated folder removed.
+- A picture whose address is dead and can't be repaired is left out, instead of leaving an empty space on the page.
+
 ## 0.7.2 — 2026-12-19
 
 - Sharper pictures from news sites: when a page links a small, heavily compressed copy of a picture (a thumbnail width or low quality setting on its image server), the paper now asks for the picture at its own size and quality and lets the phone scale it to the page.
