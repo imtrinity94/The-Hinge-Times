@@ -35,7 +35,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.imtrinity94.hingetimes.ReadingSettings
 import com.imtrinity94.hingetimes.data.Article
+import com.imtrinity94.hingetimes.ui.theme.LocalPalette
 import com.imtrinity94.hingetimes.data.PictureTone
 import com.imtrinity94.hingetimes.ui.theme.Ink
 import com.imtrinity94.hingetimes.ui.theme.InkSoft
@@ -62,6 +66,8 @@ fun ReaderScreen(
     onOpenSources: () -> Unit,
     onRefresh: () -> Unit,
     onShowAll: () -> Unit,
+    onOpenSettings: () -> Unit,
+    reading: ReadingSettings,
 ) {
     val context = LocalContext.current
     val reduceMotion = remember {
@@ -77,6 +83,7 @@ fun ReaderScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     HeaderAction(if (refreshing) "Updating…" else "Update", enabled = !refreshing && hasFeeds, onClick = onRefresh)
                     HeaderAction("Sources", enabled = true, onClick = onOpenSources)
+                    HeaderAction("Aa", enabled = true, onClick = onOpenSettings, description = "Reading settings")
                 }
             }
             if (wide) {
@@ -90,7 +97,7 @@ fun ReaderScreen(
             } else {
                 Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        "The Hinge Times", fontFamily = Masthead, fontSize = 23.sp, color = Ink,
+                        "The Hinge Times", fontFamily = Masthead, fontSize = 21.sp, color = Ink,
                         maxLines = 1, softWrap = false, modifier = Modifier.weight(1f),
                     )
                     actions()
@@ -125,7 +132,7 @@ fun ReaderScreen(
                     body = "Your sources haven't published anything we could read.",
                     action = "Update", onAction = onRefresh,
                 )
-                else -> Edition(articles, defaultTone, feedTones, spread, page, onPageChange, reduceMotion) { url ->
+                else -> Edition(articles, defaultTone, feedTones, reading, spread, page, onPageChange, reduceMotion) { url ->
                     if (url.isNotBlank()) runCatching {
                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                     }
@@ -140,6 +147,7 @@ private fun Edition(
     articles: List<Article>,
     defaultTone: PictureTone,
     feedTones: Map<String, PictureTone>,
+    reading: ReadingSettings,
     spread: Boolean,
     page: Int,
     onPageChange: (Int) -> Unit,
@@ -152,9 +160,14 @@ private fun Edition(
         val h = constraints.maxHeight.toFloat()
         val metrics = remember(w, h, spread, density) { PageMetrics(if (spread) w / 2f else w, h, density) }
         val measurer = rememberTextMeasurer(cacheSize = 0)
-        val pages by produceState<List<PageSpec>?>(null, articles, metrics, defaultTone, feedTones) {
+        val pal = LocalPalette.current
+        val pages by produceState<List<PageSpec>?>(null, articles, metrics, defaultTone, feedTones, reading, pal) {
             value = withContext(Dispatchers.Default) {
-                Paginator(measurer, metrics, toneFor = { url -> feedTones[url] ?: defaultTone }).paginate(articles)
+                Paginator(
+                    measurer, metrics,
+                    toneFor = { url -> feedTones[url] ?: defaultTone },
+                    pal = pal, font = reading.font, textScale = reading.textScale,
+                ).paginate(articles)
             }
         }
         val list = pages
@@ -170,6 +183,7 @@ private fun Edition(
                 reduceMotion = reduceMotion,
                 onLongPress = { idx -> list.getOrNull(idx)?.let { openLink(it.article.link) } },
                 modifier = Modifier.fillMaxSize(),
+                paper = pal.paper,
             ) { idx ->
                 NewsPage(list.getOrNull(idx), metrics, list.size)
             }
@@ -178,12 +192,14 @@ private fun Edition(
 }
 
 @Composable
-private fun HeaderAction(label: String, enabled: Boolean, onClick: () -> Unit) {
+private fun HeaderAction(label: String, enabled: Boolean, onClick: () -> Unit, description: String? = null) {
     TextButton(
         onClick = onClick,
         enabled = enabled,
         contentPadding = PaddingValues(horizontal = 8.dp),
-        modifier = Modifier.heightIn(min = 48.dp),
+        modifier = Modifier.heightIn(min = 48.dp).then(
+            if (description != null) Modifier.semantics { contentDescription = description } else Modifier
+        ),
     ) {
         Text(label, fontFamily = Tinos, fontSize = 15.sp, color = if (enabled) Ink else InkSoft, maxLines = 1, softWrap = false)
     }

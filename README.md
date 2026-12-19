@@ -13,6 +13,7 @@ Unfold the phone and the edition opens as a two-page spread, with the hinge as t
 - **Quiet pictures.** Images are shown in soft grayscale by default. You can switch to black and white, colour or no pictures, for all sources or for each source.
 - **One source at a time.** Tap **Read** next to a source to read only that site.
 - **Formatting kept.** Bold, italic, inline code, headings, lists, quotes and code blocks print as on the site, and bold-only paragraphs that blogs use as section titles become headings. Excerpt-only feeds are read in full from the website.
+- **Your way to read.** Paper, Sepia or Night; text size from 85% to 135%; Times, PT Serif, Crimson or PT Sans.
 - **Built for the fold.** Two pages when unfolded, one page when folded, and your place is kept as you switch.
 - **A real page turn.** Tap to turn, or drag a corner to curl the sheet over.
 - **Open the original.** Long-press any page to open the story in your browser.
@@ -67,6 +68,6 @@ app/src/main/java/com/imtrinity94/hingetimes/
 
 ## Licences
 
-Fonts: Tinos and UnifrakturMaguntia are under the SIL Open Font License 1.1 (see `licenses/`).
+Fonts: Tinos, PT Serif, PT Sans, Crimson Text and UnifrakturMaguntia are under the SIL Open Font License 1.1 (see `licenses/`).
 
 See [CHANGELOG.md](CHANGELOG.md) for what changed in each version.

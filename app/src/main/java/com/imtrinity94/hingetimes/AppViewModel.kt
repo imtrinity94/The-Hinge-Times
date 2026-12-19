@@ -9,12 +9,21 @@ import com.imtrinity94.hingetimes.data.Discovered
 import com.imtrinity94.hingetimes.data.Feed
 import com.imtrinity94.hingetimes.data.FeedRepository
 import com.imtrinity94.hingetimes.data.PictureTone
+import com.imtrinity94.hingetimes.ui.theme.BodyFont
+import com.imtrinity94.hingetimes.ui.theme.PaperTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+/** How the pages look: paper colour, typeface and text size (1.0 = normal). */
+data class ReadingSettings(
+    val theme: PaperTheme = PaperTheme.PAPER,
+    val font: BodyFont = BodyFont.TIMES,
+    val textScale: Float = 1f,
+)
 
 sealed interface DiscoverState {
     data object Idle : DiscoverState
@@ -47,6 +56,31 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         runCatching { PictureTone.valueOf(prefs.getString("tone", PictureTone.SOFT.name)!!) }.getOrDefault(PictureTone.SOFT)
     )
     val tone: StateFlow<PictureTone> = _tone.asStateFlow()
+
+    private val _reading = MutableStateFlow(
+        ReadingSettings(
+            theme = runCatching { PaperTheme.valueOf(prefs.getString("theme", PaperTheme.PAPER.name)!!) }.getOrDefault(PaperTheme.PAPER),
+            font = runCatching { BodyFont.valueOf(prefs.getString("font", BodyFont.TIMES.name)!!) }.getOrDefault(BodyFont.TIMES),
+            textScale = prefs.getFloat("textScale", 1f).coerceIn(0.8f, 1.5f),
+        )
+    )
+    val reading: StateFlow<ReadingSettings> = _reading.asStateFlow()
+
+    fun setTheme(t: PaperTheme) {
+        _reading.value = _reading.value.copy(theme = t)
+        prefs.edit().putString("theme", t.name).apply()
+    }
+
+    fun setFont(f: BodyFont) {
+        _reading.value = _reading.value.copy(font = f)
+        prefs.edit().putString("font", f.name).apply()
+    }
+
+    fun setTextScale(scale: Float) {
+        val v = scale.coerceIn(0.8f, 1.5f)
+        _reading.value = _reading.value.copy(textScale = v)
+        prefs.edit().putFloat("textScale", v).apply()
+    }
 
     /** Index of the page the reader is on, kept across folding and unfolding. */
     private val _page = MutableStateFlow(prefs.getInt("page", 0))

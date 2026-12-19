@@ -2,6 +2,14 @@
 
 All notable changes to The Hinge Times. Newest first.
 
+## 0.3.0 — 2026-12-19
+
+- Reading settings: a new **Aa** button in the header opens them, with a live preview.
+- Three papers: **Paper** (white), **Sepia** (warm brown paper with brown ink) and **Night** (dark, with soft off-white ink). The whole app follows, including the status bar.
+- Pictures follow the paper: soft grey turns warm brown on Sepia, and pictures are dimmed a little at Night so they don't glare.
+- Text size from 85% to 135%, in 5% steps, with Reset.
+- Four typefaces for the pages: Times (Tinos), PT Serif, Crimson and PT Sans. Crimson is set slightly larger so all four read at the same size.
+
 ## 0.2.0 — 2026-12-18
 
 - Read one source: each source in your list has a **Read** button that opens an edition with only that site. A bar at the top says which source you're reading; **All sources** (or Back) returns to the full edition where you left it.

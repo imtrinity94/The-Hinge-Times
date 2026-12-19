@@ -69,6 +69,7 @@ fun BookView(
     reduceMotion: Boolean,
     onLongPress: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    paper: Color = Color.White,
     content: @Composable (Int) -> Unit,
 ) {
     BoxWithConstraints(modifier) {
@@ -248,7 +249,7 @@ fun BookView(
             fun DrawScope.pageAt(idx: Int, left: Float) {
                 val l = layers[idx]
                 translate(left, 0f) {
-                    if (l != null) drawLayer(l) else drawRect(Color.White, size = Size(pageW, h))
+                    if (l != null) drawLayer(l) else drawRect(paper, size = Size(pageW, h))
                 }
             }
 
@@ -338,7 +339,7 @@ fun BookView(
                         } else {
                             // Single page: plain paper with the front showing faintly through.
                             pageAt(frontIdx, 0f)
-                            drawRect(Color(0xFFF7F7F5).copy(alpha = 0.9f), size = Size(pageW, h))
+                            drawRect(paper.copy(alpha = 0.9f), size = Size(pageW, h))
                         }
                     }
                     drawRect(

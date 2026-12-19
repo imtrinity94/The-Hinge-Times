@@ -35,7 +35,8 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.imtrinity94.hingetimes.ui.theme.Ink
 import com.imtrinity94.hingetimes.ui.theme.Masthead
-import com.imtrinity94.hingetimes.ui.theme.Paper
+import com.imtrinity94.hingetimes.ui.theme.InkSoft
+import com.imtrinity94.hingetimes.ui.theme.LocalPalette
 import com.imtrinity94.hingetimes.ui.theme.Tinos
 import com.imtrinity94.hingetimes.ui.theme.toneMatrix
 import java.text.SimpleDateFormat
@@ -48,9 +49,11 @@ private val dateFormat = SimpleDateFormat("d MMM yyyy", Locale.ENGLISH)
 @Composable
 fun NewsPage(spec: PageSpec?, m: PageMetrics, totalPages: Int) {
     val d = LocalDensity.current
+    val pal = LocalPalette.current
+    val ink = pal.ink
     val pageW = with(d) { m.pageW.toDp() }
     val pageH = with(d) { m.pageH.toDp() }
-    Box(Modifier.size(pageW, pageH).background(Paper)) {
+    Box(Modifier.size(pageW, pageH).background(pal.paper)) {
         if (spec == null) {
             EndPage(totalPages)
             return@Box
@@ -66,7 +69,7 @@ fun NewsPage(spec: PageSpec?, m: PageMetrics, totalPages: Int) {
                 Modifier
                     .fillMaxWidth()
                     .height(with(d) { m.stripH.toDp() })
-                    .drawBehind { drawRect(Ink, Offset(0f, size.height - 2.dp.toPx()), Size(size.width, 2.dp.toPx())) },
+                    .drawBehind { drawRect(ink, Offset(0f, size.height - 2.dp.toPx()), Size(size.width, 2.dp.toPx())) },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
@@ -89,7 +92,7 @@ fun NewsPage(spec: PageSpec?, m: PageMetrics, totalPages: Int) {
                         is TextPiece -> TextSlice(piece, m, Modifier.fillMaxWidth().height(h))
                         is RulePiece -> Box(
                             Modifier.fillMaxWidth().height(h).drawBehind {
-                                drawRect(Ink, Offset(0f, size.height / 2f), Size(size.width, 1.dp.toPx()))
+                                drawRect(ink, Offset(0f, size.height / 2f), Size(size.width, 1.dp.toPx()))
                             }
                         )
                         is ImagePiece -> Picture(piece, m, Modifier.fillMaxWidth().height(h))
@@ -103,15 +106,15 @@ fun NewsPage(spec: PageSpec?, m: PageMetrics, totalPages: Int) {
                 Modifier
                     .fillMaxWidth()
                     .height(with(d) { m.footerH.toDp() })
-                    .drawBehind { drawRect(Ink, Offset.Zero, Size(size.width, 1.dp.toPx())) },
+                    .drawBehind { drawRect(ink, Offset.Zero, Size(size.width, 1.dp.toPx())) },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     if (spec.continues) "Continued overleaf ›" else spec.article.source,
-                    fontFamily = Tinos, fontStyle = FontStyle.Italic, fontSize = 11.sp, color = Color(0xFF333333),
+                    fontFamily = Tinos, fontStyle = FontStyle.Italic, fontSize = 11.sp, color = pal.inkSoft,
                     maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
                 )
-                Text("— ${spec.number} —", fontFamily = Tinos, fontSize = 11.sp, color = Color(0xFF333333))
+                Text("— ${spec.number} —", fontFamily = Tinos, fontSize = 11.sp, color = pal.inkSoft)
             }
         }
     }
@@ -119,11 +122,14 @@ fun NewsPage(spec: PageSpec?, m: PageMetrics, totalPages: Int) {
 
 @Composable
 private fun TextSlice(p: TextPiece, m: PageMetrics, modifier: Modifier) {
+    val pal = LocalPalette.current
+    val ink = pal.ink
+    val codeBg = pal.codeBg
     Canvas(modifier) {
         val pad = if (p.boxed) m.boxPad else 0f
         if (p.boxed) {
-            drawRect(Color(0xFFF2F2F2))
-            drawRect(Ink, size = Size(3.dp.toPx(), size.height))
+            drawRect(codeBg)
+            drawRect(ink, size = Size(3.dp.toPx(), size.height))
         }
         clipRect(top = pad, bottom = size.height - pad) {
             drawText(p.layout, topLeft = Offset(pad, pad - p.startY))
@@ -134,14 +140,15 @@ private fun TextSlice(p: TextPiece, m: PageMetrics, modifier: Modifier) {
 @Composable
 private fun Picture(p: ImagePiece, m: PageMetrics, modifier: Modifier) {
     val d = LocalDensity.current
-    val matrix = toneMatrix(p.tone)
+    val pal = LocalPalette.current
+    val matrix = toneMatrix(p.tone, pal.theme)
     Column(modifier) {
         AsyncImage(
             model = p.url,
             contentDescription = null,
             contentScale = ContentScale.Crop,
             colorFilter = matrix?.let { ColorFilter.colorMatrix(it) },
-            modifier = Modifier.fillMaxWidth().height(with(d) { p.imageH.toDp() }).background(Color(0xFFE8E8E8)),
+            modifier = Modifier.fillMaxWidth().height(with(d) { p.imageH.toDp() }).background(pal.pictureBg),
         )
         val cap = p.caption
         if (cap != null) {
@@ -164,7 +171,7 @@ private fun EndPage(totalPages: Int) {
         Spacer(Modifier.height(12.dp))
         Text(
             if (totalPages > 0) "That's today's edition." else "",
-            fontFamily = Tinos, fontStyle = FontStyle.Italic, fontSize = 15.sp, color = Color(0xFF555555),
+            fontFamily = Tinos, fontStyle = FontStyle.Italic, fontSize = 15.sp, color = InkSoft,
             textAlign = TextAlign.Center,
         )
     }

@@ -24,8 +24,10 @@ import com.imtrinity94.hingetimes.data.Article
 import com.imtrinity94.hingetimes.data.Block
 import com.imtrinity94.hingetimes.data.PictureTone
 import com.imtrinity94.hingetimes.data.Span
-import com.imtrinity94.hingetimes.ui.theme.Ink
-import com.imtrinity94.hingetimes.ui.theme.Tinos
+import com.imtrinity94.hingetimes.ui.theme.BodyFont
+import com.imtrinity94.hingetimes.ui.theme.Palette
+import com.imtrinity94.hingetimes.ui.theme.familyFor
+import com.imtrinity94.hingetimes.ui.theme.opticalScale
 import java.net.URI
 
 /** Sizes of one printed page, all in pixels. */
@@ -75,23 +77,24 @@ data class PageSpec(
     val continues: Boolean,
 )
 
-class PageStyles(private val scale: Float) {
+class PageStyles(private val scale: Float, family: FontFamily, pal: Palette) {
     private fun s(v: Float) = (v * scale).sp
-    val headline = TextStyle(fontFamily = Tinos, fontWeight = FontWeight.Bold, fontSize = s(27f), lineHeight = s(30f), color = Ink, letterSpacing = (-0.2).sp)
-    val dek = TextStyle(fontFamily = Tinos, fontStyle = FontStyle.Italic, fontSize = s(15f), lineHeight = s(21f), color = Color(0xFF333333))
+    val headline = TextStyle(fontFamily = family, fontWeight = FontWeight.Bold, fontSize = s(27f), lineHeight = s(30f), color = pal.ink, letterSpacing = (-0.2).sp)
+    val dek = TextStyle(fontFamily = family, fontStyle = FontStyle.Italic, fontSize = s(15f), lineHeight = s(21f), color = pal.inkSoft)
     val body = TextStyle(
-        fontFamily = Tinos, fontSize = s(16.5f), lineHeight = s(24.5f), color = Ink,
+        fontFamily = family, fontSize = s(16.5f), lineHeight = s(24.5f), color = pal.ink,
         textAlign = TextAlign.Justify, hyphens = Hyphens.Auto, lineBreak = LineBreak.Paragraph,
     )
     val bullet = body.copy(textIndent = TextIndent(firstLine = 0.sp, restLine = s(13f)))
-    val heading2 = TextStyle(fontFamily = Tinos, fontWeight = FontWeight.Bold, fontSize = s(21f), lineHeight = s(26f), color = Ink)
-    val heading3 = TextStyle(fontFamily = Tinos, fontWeight = FontWeight.Bold, fontSize = s(18.5f), lineHeight = s(23f), color = Ink)
-    val heading4 = TextStyle(fontFamily = Tinos, fontWeight = FontWeight.Bold, fontStyle = FontStyle.Italic, fontSize = s(16.5f), lineHeight = s(22f), color = Ink)
-    val quote = body.copy(fontStyle = FontStyle.Italic, color = Color(0xFF333333), textIndent = TextIndent(firstLine = s(16f), restLine = s(16f)))
+    val heading2 = TextStyle(fontFamily = family, fontWeight = FontWeight.Bold, fontSize = s(21f), lineHeight = s(26f), color = pal.ink)
+    val heading3 = TextStyle(fontFamily = family, fontWeight = FontWeight.Bold, fontSize = s(18.5f), lineHeight = s(23f), color = pal.ink)
+    val heading4 = TextStyle(fontFamily = family, fontWeight = FontWeight.Bold, fontStyle = FontStyle.Italic, fontSize = s(16.5f), lineHeight = s(22f), color = pal.ink)
+    val quote = body.copy(fontStyle = FontStyle.Italic, color = pal.inkSoft, textIndent = TextIndent(firstLine = s(16f), restLine = s(16f)))
     fun heading(level: Int) = when { level <= 2 -> heading2; level == 3 -> heading3; else -> heading4 }
-    val code = TextStyle(fontFamily = FontFamily.Monospace, fontSize = s(12.5f), lineHeight = s(18f), color = Color(0xFF222222))
-    val caption = TextStyle(fontFamily = Tinos, fontStyle = FontStyle.Italic, fontSize = s(11.5f), lineHeight = s(15f), color = Color(0xFF555555))
-    val endnote = TextStyle(fontFamily = Tinos, fontStyle = FontStyle.Italic, fontSize = s(13f), lineHeight = s(18f), color = Color(0xFF555555))
+    val code = TextStyle(fontFamily = FontFamily.Monospace, fontSize = s(12.5f), lineHeight = s(18f), color = pal.ink)
+    val caption = TextStyle(fontFamily = family, fontStyle = FontStyle.Italic, fontSize = s(11.5f), lineHeight = s(15f), color = pal.inkSoft)
+    val endnote = TextStyle(fontFamily = family, fontStyle = FontStyle.Italic, fontSize = s(13f), lineHeight = s(18f), color = pal.inkSoft)
+    val codeBg = pal.codeBg
 }
 
 /** Sets a list of articles into fixed-size pages. Every article starts on a fresh page. */
@@ -99,8 +102,11 @@ class Paginator(
     private val tm: TextMeasurer,
     private val m: PageMetrics,
     private val toneFor: (String) -> PictureTone,
+    pal: Palette,
+    font: BodyFont,
+    textScale: Float,
 ) {
-    private val st = PageStyles(m.scale)
+    private val st = PageStyles(m.scale * textScale * opticalScale(font), familyFor(font), pal)
     private val pages = mutableListOf<PageSpec>()
     private var cur = mutableListOf<Piece>()
     private var remaining = 0f
@@ -151,7 +157,7 @@ class Paginator(
             if (sp.style and Span.BOLD != 0) addStyle(SpanStyle(fontWeight = FontWeight.Bold), start, end)
             if (sp.style and Span.ITALIC != 0) addStyle(SpanStyle(fontStyle = FontStyle.Italic), start, end)
             if (sp.style and Span.CODE != 0) addStyle(
-                SpanStyle(fontFamily = FontFamily.Monospace, fontSize = 0.86.em, background = Color(0xFFEFEFEF)), start, end,
+                SpanStyle(fontFamily = FontFamily.Monospace, fontSize = 0.86.em, background = st.codeBg), start, end,
             )
             if (sp.style and Span.LINK != 0) addStyle(SpanStyle(textDecoration = TextDecoration.Underline), start, end)
         }

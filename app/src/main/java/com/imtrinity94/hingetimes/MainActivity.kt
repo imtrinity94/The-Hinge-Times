@@ -31,6 +31,10 @@ import com.imtrinity94.hingetimes.ui.reader.ReaderScreen
 import com.imtrinity94.hingetimes.ui.sources.SourcesScreen
 import com.imtrinity94.hingetimes.ui.theme.HingeTimesTheme
 import com.imtrinity94.hingetimes.ui.theme.Paper
+import com.imtrinity94.hingetimes.ui.theme.PaperTheme
+import com.imtrinity94.hingetimes.ui.theme.paletteFor
+import com.imtrinity94.hingetimes.ui.settings.SettingsScreen
+import androidx.compose.ui.graphics.toArgb
 
 class MainActivity : ComponentActivity() {
 
@@ -44,17 +48,24 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val layoutInfo = WindowInfoTracker.getOrCreate(this).windowLayoutInfo(this)
         setContent {
-            HingeTimesTheme {
+            val reading by vm.reading.collectAsStateWithLifecycle()
+            // Status and navigation bar icons follow the paper: dark icons on light paper, light icons at night.
+            LaunchedEffect(reading.theme) {
+                val bg = paletteFor(reading.theme).paper.toArgb()
+                val style = if (reading.theme == PaperTheme.NIGHT) SystemBarStyle.dark(bg) else SystemBarStyle.light(bg, bg)
+                enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+            }
+            HingeTimesTheme(reading.theme) {
                 val info by layoutInfo.collectAsStateWithLifecycle(initialValue = null)
                 val fold = info?.displayFeatures?.filterIsInstance<FoldingFeature>()?.firstOrNull()
-                App(vm, foldIsVertical = fold?.orientation == FoldingFeature.Orientation.VERTICAL)
+                App(vm, reading, foldIsVertical = fold?.orientation == FoldingFeature.Orientation.VERTICAL)
             }
         }
     }
 }
 
 @Composable
-private fun App(vm: AppViewModel, foldIsVertical: Boolean) {
+private fun App(vm: AppViewModel, reading: ReadingSettings, foldIsVertical: Boolean) {
     val feeds by vm.feeds.collectAsStateWithLifecycle()
     val articles by vm.articles.collectAsStateWithLifecycle()
     val refreshing by vm.refreshing.collectAsStateWithLifecycle()
@@ -83,7 +94,17 @@ private fun App(vm: AppViewModel, foldIsVertical: Boolean) {
         // Two pages when unfolded (a vertical hinge) or on any screen wide enough for two columns.
         val spread = foldIsVertical || maxWidth >= 600.dp
         Box(Modifier.fillMaxSize()) {
-            if (screen == "sources") {
+            if (screen == "settings") {
+                BackHandler { screen = "reader" }
+                SettingsScreen(
+                    settings = reading,
+                    spread = spread,
+                    onTheme = vm::setTheme,
+                    onFont = vm::setFont,
+                    onTextScale = vm::setTextScale,
+                    onBack = { screen = "reader" },
+                )
+            } else if (screen == "sources") {
                 BackHandler { screen = "reader" }
                 SourcesScreen(
                     feeds = feeds,
@@ -113,6 +134,8 @@ private fun App(vm: AppViewModel, foldIsVertical: Boolean) {
                     onOpenSources = { screen = "sources" },
                     onRefresh = vm::refresh,
                     onShowAll = vm::showAll,
+                    onOpenSettings = { screen = "settings" },
+                    reading = reading,
                 )
             }
         }
