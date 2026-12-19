@@ -12,16 +12,29 @@ android {
         applicationId = "com.imtrinity94.hingetimes"
         minSdk = 26
         targetSdk = 35
-        versionCode = 5
-        versionName = "0.3.0"
+        versionCode = 6
+        versionName = "0.3.1"
+    }
+
+    // One fixed key for every build, so a new APK installs over the previous one.
+    // CI-generated debug keys change on every run, and Android refuses updates signed with a different key.
+    // This key is only for installing the APK directly from GitHub; use a private key for a store release.
+    signingConfigs {
+        create("sideload") {
+            storeFile = rootProject.file("signing/sideload.keystore")
+            storePassword = "hingetimes"
+            keyAlias = "hingetimes"
+            keyPassword = "hingetimes"
+        }
     }
 
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("sideload")
+        }
         release {
             isMinifyEnabled = false
-            // Signed with the debug key so the CI APK installs directly.
-            // Replace with a real release key before publishing to a store.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("sideload")
         }
     }
 

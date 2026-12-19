@@ -26,7 +26,7 @@ Unfold the phone and the edition opens as a two-page spread, with the hinge as t
 
 Every push to `main` also builds the APKs; you can find them under the [Actions tab](../../actions) as **TheHingeTimes-apk**.
 
-> The release APK is signed with a debug key so it installs straight away. Sign it with your own key before publishing to a store.
+> Every APK is signed with the same key (`signing/sideload.keystore`), so new versions install over old ones. That key is in the repo, so it is only for direct installs; sign with a private key before publishing to a store.
 
 ### Releasing a new version
 

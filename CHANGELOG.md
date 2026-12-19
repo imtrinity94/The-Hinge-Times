@@ -2,6 +2,11 @@
 
 All notable changes to The Hinge Times. Newest first.
 
+## 0.3.1 — 2026-12-19
+
+- Fixed: updates wouldn't install over the previous version. Every build used to be signed with a new random key, so Android rejected the update and kept the old app. All builds are now signed with one fixed key.
+- One-time step: uninstall the old app before installing 0.3.1 (your sources need adding again once). After that, every new version installs over the last one and keeps your sources and settings.
+
 ## 0.3.0 — 2026-12-19
 
 - Reading settings: a new **Aa** button in the header opens them, with a live preview.
