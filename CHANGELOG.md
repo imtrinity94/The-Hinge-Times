@@ -4,7 +4,7 @@ All notable changes to The Hinge Times. Newest first.
 
 ## Unreleased
 
-- New app icon, "The Hinged T": the masthead's blackletter T on an open two-page spread, with the hinge running through it. Includes a monochrome version for Android's themed icons, and the 512 px Play Store icon.
+- New app icon, "Split at the Hinge": THT on an open sepia spread, each page tilted like a newspaper held open, with the H split at the fold and newspaper lines above and below. Includes a monochrome version for Android's themed icons, and the 512 px Play Store icon.
 - Fixed: code blocks from sites that put each line in its own element (CodeMirror, Shiki, Prism highlighters, as on cloudblogger.co.in) lost their line breaks and ran onto one line. They now keep every line, including blank ones.
 - Targets Android 16 (API level 36), as Google Play requires for new apps and updates since 31 August 2026. Built with Android Gradle Plugin 8.10.1.
 - Full articles are now opt-in for each source: "Read full articles from the website" when subscribing or under Edit. Off by default, so the paper shows what each feed publishes and links to the original.
