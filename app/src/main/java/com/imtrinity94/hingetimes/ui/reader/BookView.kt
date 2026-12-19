@@ -20,6 +20,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import kotlinx.coroutines.CancellationException
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -84,6 +86,8 @@ fun BookView(
             else -> pageCount - 1
         }
         val requested = (if (spread) page - page % 2 else page).coerceIn(0, lastPos)
+        // Read through this inside gestures, so a re-paginated edition never leaves a gesture with a stale page count.
+        val lastPosState = rememberUpdatedState(lastPos)
 
         var localPos by remember { mutableIntStateOf(requested) }
         var turn by remember { mutableStateOf<Turn?>(null) }
@@ -115,14 +119,21 @@ fun BookView(
 
         fun settle(t: Turn, from: Offset, to: Offset, newPos: Int) {
             scope.launch {
-                corner.snapTo(from)
-                dragCorner = null
-                if (reduceMotion) corner.snapTo(to)
-                else corner.animateTo(to, tween(durationMillis = 460, easing = FastOutSlowInEasing))
-                val changed = newPos != localPos
-                localPos = newPos
-                turn = null
-                if (changed) onPageChange(newPos)
+                try {
+                    corner.snapTo(from)
+                    dragCorner = null
+                    if (reduceMotion) corner.snapTo(to)
+                    else corner.animateTo(to, tween(durationMillis = 460, easing = FastOutSlowInEasing))
+                    val changed = newPos != localPos
+                    localPos = newPos
+                    turn = null
+                    if (changed) onPageChange(newPos)
+                } catch (e: CancellationException) {
+                    // Never leave a half-turned sheet behind: it would block every later tap and swipe.
+                    dragCorner = null
+                    turn = null
+                    throw e
+                }
             }
         }
 
@@ -130,7 +141,7 @@ fun BookView(
         fun turnBy(forward: Boolean, cy: Float) {
             if (turn != null) return
             val base = if (forward) localPos else localPos - step
-            if (base < 0 || (forward && localPos + step > lastPos)) return
+            if (base < 0 || (forward && localPos + step > lastPosState.value)) return
             val t = Turn(base, cy)
             turn = t
             if (forward) settle(t, flat(cy), turned(cy), base + step)
@@ -172,7 +183,7 @@ fun BookView(
                         CustomAccessibilityAction("Previous page") { turnBy(false, h); true },
                     )
                 }
-                .pointerInput(spread, pageCount, w, h, reduceMotion) {
+                .pointerInput(spread, w, h, reduceMotion) {
                     awaitEachGesture {
                         val down = awaitFirstDown()
                         if (turn != null) return@awaitEachGesture
@@ -211,35 +222,42 @@ fun BookView(
                                 if (ev0 != null) moved = ev0.position
                                 val forward = moved.x - down.position.x < 0
                                 val base = if (forward) localPos else localPos - step
-                                val valid = base >= 0 && !(forward && localPos + step > lastPos)
+                                val valid = base >= 0 && !(forward && localPos + step > lastPosState.value)
                                 if (!valid) {
                                     do {
                                         val ev = awaitPointerEvent()
                                     } while (ev.changes.any { it.pressed })
                                     return@awaitEachGesture
                                 }
-                                val start = if (forward) flat(cy) else turned(cy)
-                                val tr = Turn(base, cy)
-                                turn = tr
-                                val tracker = VelocityTracker()
-                                tracker.addPosition(down.uptimeMillis, down.position)
-                                dragCorner = clampCorner(start + (moved - down.position), cy)
-                                while (true) {
-                                    val ev = awaitPointerEvent()
-                                    val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
-                                    tracker.addPosition(ch.uptimeMillis, ch.position)
-                                    if (!ch.pressed) break
-                                    dragCorner = clampCorner(start + (ch.position - down.position), cy)
-                                    ch.consume()
-                                }
-                                val c = dragCorner ?: start
-                                val vx = tracker.calculateVelocity().x
-                                if (forward) {
-                                    val commit = c.x < hinge || vx < -1200f
-                                    settle(tr, c, if (commit) turned(cy) else flat(cy), if (commit) base + step else localPos)
-                                } else {
-                                    val commit = c.x > hinge || vx > 1200f
-                                    settle(tr, c, if (commit) flat(cy) else turned(cy), if (commit) base else localPos)
+                                var settled = false
+                                try {
+                                    val start = if (forward) flat(cy) else turned(cy)
+                                    val tr = Turn(base, cy)
+                                    turn = tr
+                                    val tracker = VelocityTracker()
+                                    tracker.addPosition(down.uptimeMillis, down.position)
+                                    dragCorner = clampCorner(start + (moved - down.position), cy)
+                                    while (true) {
+                                        val ev = awaitPointerEvent()
+                                        val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
+                                        tracker.addPosition(ch.uptimeMillis, ch.position)
+                                        if (!ch.pressed) break
+                                        dragCorner = clampCorner(start + (ch.position - down.position), cy)
+                                        ch.consume()
+                                    }
+                                    val c = dragCorner ?: start
+                                    val vx = tracker.calculateVelocity().x
+                                    if (forward) {
+                                        val commit = c.x < hinge || vx < -1200f
+                                        settle(tr, c, if (commit) turned(cy) else flat(cy), if (commit) base + step else localPos)
+                                    } else {
+                                        val commit = c.x > hinge || vx > 1200f
+                                        settle(tr, c, if (commit) flat(cy) else turned(cy), if (commit) base else localPos)
+                                    }
+                                    settled = true
+                                } finally {
+                                    // The gesture was cut short (for example, the edition re-paginated mid-drag).
+                                    if (!settled) { dragCorner = null; turn = null }
                                 }
                             }
                         }
