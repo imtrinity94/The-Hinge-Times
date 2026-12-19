@@ -81,6 +81,7 @@ private fun App(vm: AppViewModel, reading: ReadingSettings, foldIsVertical: Bool
     val tone by vm.tone.collectAsStateWithLifecycle()
     val page by vm.page.collectAsStateWithLifecycle()
     val discover by vm.discover.collectAsStateWithLifecycle()
+    val bulk by vm.bulk.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
     val onlySource by vm.onlySource.collectAsStateWithLifecycle()
     val updatedAt by vm.updatedAt.collectAsStateWithLifecycle()
@@ -144,6 +145,9 @@ private fun App(vm: AppViewModel, reading: ReadingSettings, foldIsVertical: Bool
                         onTone = vm::setTone,
                         onRead = { vm.resetDiscover(); vm.showAll(); open("front") },
                         onReadOnly = { f -> vm.resetDiscover(); vm.readOnly(f); open("reader") },
+                        bulk = bulk,
+                        onBulk = vm::addBulk,
+                        onBulkReset = vm::resetBulk,
                     )
                 }
                 screen == "front" && edition.isNotEmpty() -> {

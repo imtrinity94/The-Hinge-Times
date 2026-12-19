@@ -1,5 +1,10 @@
 package com.imtrinity94.hingetimes.ui.sources
 
+import androidx.compose.runtime.LaunchedEffect
+import com.imtrinity94.hingetimes.BulkState
+import androidx.compose.ui.platform.LocalContext
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -74,6 +79,9 @@ fun SourcesScreen(
     onTone: (PictureTone) -> Unit,
     onRead: () -> Unit,
     onReadOnly: (Feed) -> Unit,
+    bulk: BulkState,
+    onBulk: (String) -> Unit,
+    onBulkReset: () -> Unit,
 ) {
     Column(Modifier.fillMaxSize()) {
         Row(
@@ -92,14 +100,14 @@ fun SourcesScreen(
                 }
                 VerticalDivider(color = Rule, modifier = Modifier.padding(vertical = 24.dp))
                 Box(Modifier.weight(1f).fillMaxSize()) {
-                    AddSource(discover, tone, onDiscover, onSubscribe, onTone)
+                    AddSource(discover, tone, onDiscover, onSubscribe, onTone, bulk, onBulk, onBulkReset)
                 }
             }
         } else {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                 SourceList(feeds, tone, onUnsubscribe, onUpdate, onRead, onReadOnly, scroll = false)
                 HorizontalDivider(color = Ink, modifier = Modifier.padding(horizontal = 24.dp))
-                AddSource(discover, tone, onDiscover, onSubscribe, onTone, scroll = false)
+                AddSource(discover, tone, onDiscover, onSubscribe, onTone, bulk, onBulk, onBulkReset, scroll = false)
             }
         }
     }
@@ -267,6 +275,9 @@ private fun AddSource(
     onDiscover: (String) -> Unit,
     onSubscribe: (Feed, PictureTone?, Boolean) -> Unit,
     onTone: (PictureTone) -> Unit,
+    bulk: BulkState,
+    onBulk: (String) -> Unit,
+    onBulkReset: () -> Unit,
     scroll: Boolean = true,
 ) {
     var address by rememberSaveable { mutableStateOf("") }
@@ -329,6 +340,10 @@ private fun AddSource(
 
         Spacer(Modifier.height(6.dp))
         HorizontalDivider(color = Ink, thickness = 1.dp)
+        BulkAdd(bulk, onBulk, onBulkReset)
+
+        Spacer(Modifier.height(6.dp))
+        HorizontalDivider(color = Ink, thickness = 1.dp)
         Text("Default pictures for all sources", fontFamily = Tinos, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Ink)
         Text(
             "Used by every source unless you pick something else for it.",
@@ -346,6 +361,69 @@ private fun AddSource(
                     Text(value.label, fontFamily = Tinos, fontSize = 16.sp, color = Ink)
                 }
             }
+        }
+    }
+}
+
+/** Paste many addresses (or pick an OPML file from another reader) and add them all in one go. */
+@Composable
+private fun BulkAdd(bulk: BulkState, onBulk: (String) -> Unit, onReset: () -> Unit) {
+    val context = LocalContext.current
+    var text by rememberSaveable { mutableStateOf("") }
+    val working = bulk is BulkState.Working
+    // Everything was added: clear the box (failures stay so they can be fixed and tried again).
+    LaunchedEffect(bulk) {
+        if (bulk is BulkState.Done && bulk.added.isNotEmpty() && bulk.failed.isEmpty()) text = ""
+    }
+    val pickOpml = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            val content = runCatching {
+                context.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
+            }.getOrNull()
+            if (!content.isNullOrBlank()) onBulk(content)
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Add several at once", fontFamily = Tinos, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Ink)
+        Text(
+            "Paste a list of blog, website or feed addresses, one per line. Text around them is ignored. " +
+                "Or import an OPML file exported from another reader.",
+            fontFamily = Tinos, fontStyle = FontStyle.Italic, fontSize = 13.sp, color = InkSoft,
+        )
+        OutlinedTextField(
+            value = text,
+            onValueChange = { text = it; if (bulk is BulkState.Done) onReset() },
+            label = { Text("Addresses", fontFamily = Tinos) },
+            minLines = 4,
+            maxLines = 10,
+            shape = square,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+            colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Ink, unfocusedBorderColor = Ink, focusedLabelColor = Ink, cursorColor = Ink),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Button(
+                onClick = { onBulk(text) }, enabled = !working && text.isNotBlank(), shape = square,
+                colors = ButtonDefaults.buttonColors(containerColor = Ink, contentColor = Paper),
+            ) { Text("Add all", fontFamily = Tinos, fontSize = 16.sp) }
+            OutlinedButton(
+                onClick = { pickOpml.launch(arrayOf("text/xml", "application/xml", "text/x-opml", "application/octet-stream", "*/*")) },
+                enabled = !working, shape = square, border = BorderStroke(1.dp, Ink),
+            ) { Text("Import OPML file", fontFamily = Tinos, color = Ink) }
+        }
+        when (bulk) {
+            is BulkState.Working -> Text(
+                "Looking up ${bulk.done} of ${bulk.total}\u2026", fontFamily = Tinos, fontStyle = FontStyle.Italic, fontSize = 14.sp, color = Ink,
+            )
+            is BulkState.Done -> {
+                val lines = buildList {
+                    if (bulk.added.isNotEmpty()) add("Added ${bulk.added.size}: " + bulk.added.joinToString(", "))
+                    if (bulk.already > 0) add("${bulk.already} already in your sources")
+                    if (bulk.failed.isNotEmpty()) add("Couldn't find a feed for: " + bulk.failed.joinToString(", "))
+                }
+                lines.forEach { Text(it, fontFamily = Tinos, fontSize = 14.sp, color = Ink) }
+            }
+            BulkState.Idle -> Unit
         }
     }
 }

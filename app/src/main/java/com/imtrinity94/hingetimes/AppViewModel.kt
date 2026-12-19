@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.imtrinity94.hingetimes.data.Article
+import com.imtrinity94.hingetimes.data.BulkList
 import com.imtrinity94.hingetimes.data.Discovered
 import com.imtrinity94.hingetimes.data.Feed
 import com.imtrinity94.hingetimes.data.FeedRepository
@@ -12,6 +13,8 @@ import com.imtrinity94.hingetimes.data.PictureTone
 import com.imtrinity94.hingetimes.ui.theme.BodyFont
 import com.imtrinity94.hingetimes.ui.theme.PaperTheme
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -24,6 +27,13 @@ data class ReadingSettings(
     val font: BodyFont = BodyFont.TIMES,
     val textScale: Float = 1f,
 )
+
+/** Progress and result of adding several sources at once. */
+sealed interface BulkState {
+    data object Idle : BulkState
+    data class Working(val done: Int, val total: Int) : BulkState
+    data class Done(val added: List<String>, val already: Int, val failed: List<String>) : BulkState
+}
 
 sealed interface DiscoverState {
     data object Idle : DiscoverState
@@ -198,6 +208,46 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch(Dispatchers.IO) { repo.saveFeeds(list) }
         refresh()
     }
+
+    private val _bulk = MutableStateFlow<BulkState>(BulkState.Idle)
+    val bulk: StateFlow<BulkState> = _bulk.asStateFlow()
+
+    /**
+     * Adds every address found in pasted text or an OPML file. Each one is looked up like a single
+     * address (website or feed), four at a time; ones already subscribed are skipped, ones that can't
+     * be read are listed. Everything found is added in one go, then the paper updates once.
+     */
+    fun addBulk(text: String) {
+        val addresses = BulkList.addresses(text)
+        if (addresses.isEmpty()) {
+            _bulk.value = BulkState.Done(emptyList(), 0, listOf("No web addresses found in that text"))
+            return
+        }
+        viewModelScope.launch {
+            _bulk.value = BulkState.Working(0, addresses.size)
+            var done = 0
+            val found = mutableListOf<Feed>()
+            val failed = mutableListOf<String>()
+            addresses.chunked(4).forEach { chunk ->
+                val results = chunk.map { a -> async { a to runCatching { repo.discover(a).feed }.getOrNull() } }.awaitAll()
+                results.forEach { (a, feed) -> if (feed != null) found += feed else failed += a }
+                done += chunk.size
+                _bulk.value = BulkState.Working(done, addresses.size)
+            }
+            val have = _feeds.value.map { it.feedUrl }.toSet()
+            val fresh = found.filter { it.feedUrl !in have }.distinctBy { it.feedUrl }
+            val already = found.size - fresh.size
+            if (fresh.isNotEmpty()) {
+                val list = _feeds.value + fresh
+                _feeds.value = list
+                withContext(Dispatchers.IO) { repo.saveFeeds(list) }
+                refresh()
+            }
+            _bulk.value = BulkState.Done(fresh.map { it.title }, already, failed)
+        }
+    }
+
+    fun resetBulk() { _bulk.value = BulkState.Idle }
 
     /** Renames a subscription, changes its feed address and/or its picture setting (null = the default). */
     fun updateFeed(old: Feed, title: String, feedUrl: String, tone: PictureTone?, fullText: Boolean) {

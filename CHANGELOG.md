@@ -2,6 +2,11 @@
 
 All notable changes to The Hinge Times. Newest first.
 
+## 0.6.0 — 2026-12-19
+
+- Sources: new "Add several at once" box. Paste any number of blog, website or feed addresses (one per line; text around them is ignored) and tap Add all. Each one is looked up like a single address, four at a time; you see the progress, then which were added, which you already had and which had no feed.
+- Sources: "Import OPML file" adds every feed from a subscription list exported by another RSS reader.
+
 ## 0.5.2 — 2026-12-19
 
 - Front page: pictures no longer spill over the headlines and summaries next to them; each picture takes its own space at its own proportions.
