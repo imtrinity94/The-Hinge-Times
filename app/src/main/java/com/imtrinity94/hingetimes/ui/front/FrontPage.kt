@@ -178,42 +178,35 @@ private fun Masthead(
 @Composable
 private fun WideLead(lead: FrontStory, side: List<FrontStory>, family: FontFamily, k: Float, onOpen: (Article) -> Unit) {
     val hasPicture = lead.picture != null
-    Column(
-        Modifier.fillMaxWidth().clickable(role = Role.Button) { onOpen(lead.article) },
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Kicker(lead.article.source)
-        val size = leadSize(lead.article.title, if (hasPicture) 1f else 1.15f) * k
-        Text(
-            lead.article.title, fontFamily = family, fontWeight = FontWeight.Bold, fontSize = size.sp, lineHeight = (size * 1.1f).sp,
-            color = Ink, textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 24.dp),
-        )
-        if (!hasPicture && lead.summary.isNotBlank()) {
-            // Text lead: the summary becomes a pull quote.
-            Text(
-                "“${lead.summary}”", fontFamily = family, fontStyle = FontStyle.Italic, fontSize = (22f * k).sp, lineHeight = (30f * k).sp,
-                color = InkSoft, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 56.dp, vertical = 6.dp),
-            )
-        }
-    }
-    HorizontalDivider(color = Ink, thickness = 1.dp)
+    // The lead is one story in the wide left column (its headline, picture and summary together);
+    // different stories run down the right-hand column, so no story appears twice at the top.
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
         Column(
-            Modifier.weight(7f).clickable(role = Role.Button) { onOpen(lead.article) },
+            Modifier.weight(if (side.isEmpty()) 1f else 7f).clickable(role = Role.Button) { onOpen(lead.article) },
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            Kicker(lead.article.source)
+            val size = leadSize(lead.article.title, if (hasPicture) 0.78f else 0.9f) * k
+            Text(
+                lead.article.title, fontFamily = family, fontWeight = FontWeight.Bold, fontSize = size.sp, lineHeight = (size * 1.1f).sp,
+                color = Ink, maxLines = 4, overflow = TextOverflow.Ellipsis,
+            )
             lead.picture?.let { Picture(it.url, it.w, it.h, lead, maxH = 360.dp) }
-            if (hasPicture && lead.summary.isNotBlank()) Body(lead.summary, family, k, 16f)
-            Text("Continued in the paper ›", fontFamily = Tinos, fontStyle = FontStyle.Italic, fontSize = 13.sp, color = InkSoft)
+            if (lead.summary.isNotBlank()) {
+                if (hasPicture) Body(lead.summary, family, k, 16f)
+                else Text(
+                    "\u201c${lead.summary}\u201d", fontFamily = family, fontStyle = FontStyle.Italic, fontSize = (20f * k).sp,
+                    lineHeight = (28f * k).sp, color = InkSoft, modifier = Modifier.padding(vertical = 4.dp),
+                )
+            }
+            Text("Continued in the paper \u203a", fontFamily = Tinos, fontStyle = FontStyle.Italic, fontSize = 13.sp, color = InkSoft)
         }
         if (side.isNotEmpty()) {
             VerticalDivider(color = Rule, modifier = Modifier.padding(horizontal = 14.dp))
             Column(Modifier.weight(5f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 side.forEachIndexed { i, s ->
-                    if (i > 0) HorizontalDivider(color = Ink)
-                    StoryBlock(s, family, k, if (i == 0) 22f else 19f, pictureH = if (i == 0) 150.dp else null, onOpen = onOpen)
+                    if (i > 0) HorizontalDivider(color = Rule)
+                    StoryBlock(s, family, k, if (i == 0) 21f else 18f, pictureH = if (i == 0) 150.dp else null, onOpen = onOpen, maxLines = 4)
                 }
             }
         }
@@ -232,7 +225,7 @@ private fun ColumnsRow(cells: List<@Composable () -> Unit>, cols: Int) {
 
 /** A story in a column: source, headline (sized to its length), picture, summary. */
 @Composable
-private fun StoryBlock(s: FrontStory, family: FontFamily, k: Float, base: Float, pictureH: Dp?, onOpen: (Article) -> Unit) {
+private fun StoryBlock(s: FrontStory, family: FontFamily, k: Float, base: Float, pictureH: Dp?, onOpen: (Article) -> Unit, maxLines: Int = 6) {
     Column(
         Modifier.fillMaxWidth().clickable(role = Role.Button) { onOpen(s.article) },
         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -244,7 +237,7 @@ private fun StoryBlock(s: FrontStory, family: FontFamily, k: Float, base: Float,
             color = Ink, maxLines = 4, overflow = TextOverflow.Ellipsis,
         )
         if (pictureH != null) s.picture?.let { Picture(it.url, it.w, it.h, s, maxH = pictureH) }
-        if (s.summary.isNotBlank()) Body(s.summary, family, k, 14f, maxLines = 6)
+        if (s.summary.isNotBlank()) Body(s.summary, family, k, 14f, maxLines = maxLines)
     }
 }
 

@@ -77,10 +77,10 @@ object FrontPicker {
             return out
         }
 
-        val side = take(2, quota = true, wantPicture = true)
-        val row1 = take(4, quota = true)
+        val side = take(3, quota = true, wantPicture = true)
+        val row1 = take(8, quota = false)
         val row2 = take(2, quota = false, wantPicture = true)
-        val brief = (queue.take(5) + old.take((5 - queue.size).coerceAtLeast(0))).take(5)
+        val brief = (queue.take(6) + old.take((6 - queue.size).coerceAtLeast(0))).take(6)
             .map { story(it, toneFor, forLead = false) }
         return FrontEdition(lead, side, row1, row2, brief)
     }
