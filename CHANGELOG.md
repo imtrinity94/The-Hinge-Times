@@ -2,7 +2,7 @@
 
 All notable changes to The Hinge Times. Newest first.
 
-## Unreleased
+## 0.5.1 — 2026-12-19
 
 - Picture viewer: swipe left or right to move between a story's pictures; the arrows and buttons now have a dark outlined circle so they show on light pictures too; the caption and zoom buttons stay clear of the navigation bar.
 - Front page (unfolded): the lead story now sits in the left column with its own headline, picture and summary, so it no longer appears twice at the top. Three stories run beside it, up to eight in the columns below and six in In brief.
