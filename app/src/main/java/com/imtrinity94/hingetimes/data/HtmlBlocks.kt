@@ -282,7 +282,9 @@ object HtmlBlocks {
         val plain = sequenceOf("abs:data-large-file", "abs:data-src", "abs:data-lazy-src", "abs:src", "abs:data-orig-file")
             .map { img.attr(it) }
             .firstOrNull { it.startsWith("http") }
-        val picked = plain?.takeUnless { ImageUrls.isCropped(it) } ?: ImageUrls.largestFromSrcset(img) ?: plain ?: return
+        // A cropped or thumbnail-sized src gives way to the largest copy the srcset offers.
+        val picked = plain?.takeUnless { ImageUrls.isCropped(it) || ImageUrls.isThumbnail(it) }
+            ?: ImageUrls.largestFromSrcset(img) ?: plain ?: return
         // Ask for the whole picture, never a cropped slice of it.
         val src = ImageUrls.uncrop(picked)
         val w = img.attr("width").toIntOrNull()

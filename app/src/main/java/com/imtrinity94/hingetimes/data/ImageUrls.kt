@@ -22,12 +22,31 @@ object ImageUrls {
             u.queryParameter("crop") != null || u.queryParameter("resize") != null || u.queryParameter("rect") != null
     }
 
-    /** The same picture without the cropping instructions (a width limit, if any, is kept). */
+    private val sizeParams = listOf("w", "width", "q", "quality")
+
+    /** Width an image-server address asks for (its w= or width= value), or null. */
+    fun requestedWidth(url: String): Int? {
+        val u = url.toHttpUrlOrNull() ?: return null
+        return (u.queryParameter("w") ?: u.queryParameter("width"))?.toFloatOrNull()?.toInt()
+    }
+
+    /** True for an image-server address that asks for a small, low-quality copy (a thumbnail). */
+    fun isThumbnail(url: String): Boolean {
+        val u = url.toHttpUrlOrNull() ?: return false
+        val w = requestedWidth(url)
+        val q = (u.queryParameter("q") ?: u.queryParameter("quality"))?.toIntOrNull()
+        return (w != null && w < 1000) || (q != null && q < 70)
+    }
+
+    /**
+     * The whole picture at its own size and quality: drops the server's cropping, width and quality
+     * instructions (a crop also asks for a small, compressed copy). The phone scales it to the page itself.
+     */
     fun uncrop(url: String): String {
-        if (!isCropped(url)) return url
+        if (!isCropped(url) && !isThumbnail(url)) return url
         val u = url.toHttpUrlOrNull() ?: return url
         val b = u.newBuilder()
-        cropParams.forEach { b.removeAllQueryParameters(it) }
+        (cropParams + sizeParams).forEach { b.removeAllQueryParameters(it) }
         return b.build().toString()
     }
 

@@ -2,6 +2,10 @@
 
 All notable changes to The Hinge Times. Newest first.
 
+## 0.7.2 — 2026-12-19
+
+- Sharper pictures from news sites: when a page links a small, heavily compressed copy of a picture (a thumbnail width or low quality setting on its image server), the paper now asks for the picture at its own size and quality and lets the phone scale it to the page.
+
 ## 0.7.1 — 2026-12-19
 
 - Pictures from news sites (Android Police, XDA and others) now show whole. Their pages offer cropped slices of each picture (a landscape strip out of a tall phone screenshot, which could even look like an empty grey box); the paper now asks for the uncropped picture and prefers the largest version offered.
