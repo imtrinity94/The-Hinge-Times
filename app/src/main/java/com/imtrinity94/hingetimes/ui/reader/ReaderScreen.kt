@@ -35,6 +35,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.imtrinity94.hingetimes.ReadingSettings
@@ -92,14 +94,20 @@ fun ReaderScreen(
                     fontFamily = Tinos, fontStyle = FontStyle.Italic, fontSize = 13.sp, color = InkSoft,
                     maxLines = 1, modifier = Modifier.align(Alignment.CenterStart),
                 )
-                Text("The Hinge Times", fontFamily = Masthead, fontSize = 28.sp, color = Ink, maxLines = 1, modifier = Modifier.align(Alignment.Center))
+                Text(
+                    "The Hinge Times", fontFamily = Masthead, fontSize = 28.sp, color = Ink, maxLines = 1,
+                    modifier = Modifier.align(Alignment.Center).clickable(onClickLabel = "Open sources", role = Role.Button, onClick = onOpenSources),
+                )
                 Box(Modifier.align(Alignment.CenterEnd)) { actions() }
             } else {
                 Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        "The Hinge Times", fontFamily = Masthead, fontSize = 21.sp, color = Ink,
-                        maxLines = 1, softWrap = false, modifier = Modifier.weight(1f),
-                    )
+                    Box(Modifier.weight(1f)) {
+                        Text(
+                            "The Hinge Times", fontFamily = Masthead, fontSize = 21.sp, color = Ink,
+                            maxLines = 1, softWrap = false,
+                            modifier = Modifier.clickable(onClickLabel = "Open sources", role = Role.Button, onClick = onOpenSources),
+                        )
+                    }
                     actions()
                 }
             }
@@ -132,7 +140,10 @@ fun ReaderScreen(
                     body = "Your sources haven't published anything we could read.",
                     action = "Update", onAction = onRefresh,
                 )
-                else -> Edition(articles, defaultTone, feedTones, reading, spread, page, onPageChange, reduceMotion) { url ->
+                else -> Edition(
+                    articles, defaultTone, feedTones, reading, spread, page, onPageChange, reduceMotion,
+                    endNote = if (onlySource != null) "That's all from $onlySource for now." else "That's the end of today's edition.",
+                ) { url ->
                     if (url.isNotBlank()) runCatching {
                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                     }
@@ -152,6 +163,7 @@ private fun Edition(
     page: Int,
     onPageChange: (Int) -> Unit,
     reduceMotion: Boolean,
+    endNote: String,
     openLink: (String) -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -174,18 +186,20 @@ private fun Edition(
         if (list == null) {
             EmptyState("Setting the pages…", "", null, null)
         } else {
-            LaunchedEffect(list.size) { if (page >= list.size) onPageChange(0) }
+            // One extra page at the end says the edition is over, so a turn past the last story never looks stuck.
+            val count = list.size + 1
+            LaunchedEffect(count) { if (page >= count) onPageChange(0) }
             BookView(
-                pageCount = list.size,
+                pageCount = count,
                 spread = spread,
-                page = page.coerceIn(0, (list.size - 1).coerceAtLeast(0)),
+                page = page.coerceIn(0, count - 1),
                 onPageChange = onPageChange,
                 reduceMotion = reduceMotion,
                 onLongPress = { idx -> list.getOrNull(idx)?.let { openLink(it.article.link) } },
                 modifier = Modifier.fillMaxSize(),
                 paper = pal.paper,
             ) { idx ->
-                NewsPage(list.getOrNull(idx), metrics, list.size)
+                NewsPage(list.getOrNull(idx), metrics, list.size, endNote = if (idx == list.size) endNote else null)
             }
         }
     }

@@ -45,9 +45,12 @@ import java.util.Locale
 
 private val dateFormat = SimpleDateFormat("d MMM yyyy", Locale.ENGLISH)
 
-/** Draws one printed page. A null spec draws the blank end-of-edition page. */
+/**
+ * Draws one printed page. With a null spec it draws the end-of-edition page when [endNote] is given,
+ * otherwise a blank sheet (the empty right-hand page after an odd end page).
+ */
 @Composable
-fun NewsPage(spec: PageSpec?, m: PageMetrics, totalPages: Int) {
+fun NewsPage(spec: PageSpec?, m: PageMetrics, totalPages: Int, endNote: String? = null) {
     val d = LocalDensity.current
     val pal = LocalPalette.current
     val ink = pal.ink
@@ -55,7 +58,7 @@ fun NewsPage(spec: PageSpec?, m: PageMetrics, totalPages: Int) {
     val pageH = with(d) { m.pageH.toDp() }
     Box(Modifier.size(pageW, pageH).background(pal.paper)) {
         if (spec == null) {
-            EndPage(totalPages)
+            if (endNote != null) EndPage(totalPages, endNote)
             return@Box
         }
         val padX = with(d) { m.padX.toDp() }
@@ -161,7 +164,7 @@ private fun Picture(p: ImagePiece, m: PageMetrics, modifier: Modifier) {
 }
 
 @Composable
-private fun EndPage(totalPages: Int) {
+private fun EndPage(totalPages: Int, note: String) {
     Column(
         Modifier.fillMaxSize().padding(32.dp),
         verticalArrangement = Arrangement.Center,
@@ -170,9 +173,14 @@ private fun EndPage(totalPages: Int) {
         Text("The Hinge Times", fontFamily = Masthead, fontSize = 30.sp, color = Ink)
         Spacer(Modifier.height(12.dp))
         Text(
-            if (totalPages > 0) "That's today's edition." else "",
-            fontFamily = Tinos, fontStyle = FontStyle.Italic, fontSize = 15.sp, color = InkSoft,
+            note,
+            fontFamily = Tinos, fontStyle = FontStyle.Italic, fontSize = 16.sp, color = InkSoft,
             textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            "$totalPages pages · tap Update for new stories",
+            fontFamily = Tinos, fontSize = 13.sp, color = InkSoft, textAlign = TextAlign.Center,
         )
     }
 }

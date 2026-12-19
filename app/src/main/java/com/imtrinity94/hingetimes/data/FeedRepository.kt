@@ -124,7 +124,7 @@ class FeedRepository(context: Context) {
     }
 
     /** Downloads every feed and returns the newest articles, newest first, plus the names of feeds that failed. */
-    suspend fun refresh(feeds: List<Feed>, perFeed: Int = 10, total: Int = 400): Pair<List<Article>, List<String>> =
+    suspend fun refresh(feeds: List<Feed>, perFeed: Int = 20, total: Int = 400): Pair<List<Article>, List<String>> =
         withContext(Dispatchers.IO) {
             val errors = mutableListOf<String>()
             val pages = Semaphore(4)

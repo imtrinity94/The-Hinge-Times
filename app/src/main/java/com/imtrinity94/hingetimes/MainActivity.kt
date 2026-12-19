@@ -120,7 +120,8 @@ private fun App(vm: AppViewModel, reading: ReadingSettings, foldIsVertical: Bool
                     onReadOnly = { f -> vm.resetDiscover(); vm.readOnly(f); screen = "reader" },
                 )
             } else {
-                BackHandler(enabled = onlySource != null) { vm.showAll() }
+                // Back from a single source returns to Sources, where its Read button was tapped.
+                BackHandler(enabled = onlySource != null) { vm.showAll(); screen = "sources" }
                 ReaderScreen(
                     articles = shown,
                     hasFeeds = feeds.isNotEmpty(),

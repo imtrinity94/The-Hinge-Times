@@ -2,6 +2,14 @@
 
 All notable changes to The Hinge Times. Newest first.
 
+## Unreleased
+
+- Fixed: the reader could seem stuck at the end. The last page now turns to an end page ("That's the end of today's edition", or "That's all from Android Authority for now" when reading one source), so it's clear the edition is over.
+- Fixed: a page could stay half-turned and block every tap and swipe if the edition updated in the background during a turn.
+- Back while reading one source now returns to Sources, instead of a page in the full edition.
+- Tap the masthead to open Sources.
+- Each source now keeps its 20 newest stories (was 10).
+
 ## 0.4.0 — 2026-12-19
 
 - Coming from 0.3.0 or earlier? Uninstall once before installing (those builds used a different signing key). From 0.3.1 on, updates install over each other.
