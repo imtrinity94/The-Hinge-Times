@@ -2,6 +2,10 @@
 
 All notable changes to The Hinge Times. Newest first.
 
+## Unreleased
+
+- Targets Android 16 (API level 36), as Google Play requires for new apps and updates since 31 August 2026. Built with Android Gradle Plugin 8.10.1.
+
 ## 0.3.1 — 2026-12-19
 
 - Fixed: updates wouldn't install over the previous version. Every build used to be signed with a new random key, so Android rejected the update and kept the old app. All builds are now signed with one fixed key.

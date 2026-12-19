@@ -34,7 +34,7 @@ Bump `versionName` (and `versionCode`) in `app/build.gradle.kts`, add a `## <ver
 
 ## Build it yourself
 
-Requirements: Android Studio (Ladybug or newer) or JDK 17 with the Android SDK (API 35).
+Requirements: Android Studio (Meerkat Feature Drop or newer) or JDK 17 with the Android SDK (API 36).
 
 ```bash
 ./gradlew assembleDebug
