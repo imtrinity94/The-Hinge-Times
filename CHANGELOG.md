@@ -2,6 +2,12 @@
 
 All notable changes to The Hinge Times. Newest first.
 
+## Unreleased
+
+- Pictures always show whole: no more cropping of tall screenshots or wide diagrams. A picture keeps its shape at full column width, and a very tall one can take a page to itself.
+- Tap a picture to open it full screen on black, in its own colours: pinch or double-tap to zoom, + and − buttons, ‹ › to move through the story's pictures, and the caption underneath. Back closes it.
+- Links in stories can be tapped and open in your browser. Taps elsewhere still turn the page.
+
 ## 0.4.1 — 2026-12-19
 
 - Fixed: the reader could seem stuck at the end. The last page now turns to an end page ("That's the end of today's edition", or "That's all from Android Authority for now" when reading one source), so it's clear the edition is over.

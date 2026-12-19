@@ -41,6 +41,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.imtrinity94.hingetimes.ReadingSettings
 import com.imtrinity94.hingetimes.data.Article
+import com.imtrinity94.hingetimes.data.Block
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.imtrinity94.hingetimes.ui.theme.LocalPalette
 import com.imtrinity94.hingetimes.data.PictureTone
 import com.imtrinity94.hingetimes.ui.theme.Ink
@@ -186,6 +189,7 @@ private fun Edition(
         if (list == null) {
             EmptyState("Setting the pages…", "", null, null)
         } else {
+            var viewer by remember { mutableStateOf<Pair<List<Block.Image>, Int>?>(null) }
             // One extra page at the end says the edition is over, so a turn past the last story never looks stuck.
             val count = list.size + 1
             LaunchedEffect(count) { if (page >= count) onPageChange(0) }
@@ -198,8 +202,23 @@ private fun Edition(
                 onLongPress = { idx -> list.getOrNull(idx)?.let { openLink(it.article.link) } },
                 modifier = Modifier.fillMaxSize(),
                 paper = pal.paper,
+                onTap = { idx, at ->
+                    val spec = list.getOrNull(idx)
+                    when (val target = spec?.let { hitTest(it, metrics, at.x, at.y) }) {
+                        is PageTarget.Link -> { openLink(target.url); true }
+                        is PageTarget.Picture -> {
+                            val pictures = spec.article.blocks.filterIsInstance<Block.Image>()
+                            viewer = pictures to pictures.indexOfFirst { it.url == target.url }.coerceAtLeast(0)
+                            true
+                        }
+                        null -> false
+                    }
+                },
             ) { idx ->
                 NewsPage(list.getOrNull(idx), metrics, list.size, endNote = if (idx == list.size) endNote else null)
+            }
+            viewer?.let { (pictures, start) ->
+                if (pictures.isNotEmpty()) ImageViewer(pictures, start, onClose = { viewer = null })
             }
         }
     }

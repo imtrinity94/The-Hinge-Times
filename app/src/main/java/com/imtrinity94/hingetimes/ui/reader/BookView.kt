@@ -72,6 +72,8 @@ fun BookView(
     onLongPress: (Int) -> Unit,
     modifier: Modifier = Modifier,
     paper: Color = Color.White,
+    /** A tap on page [Int] at a point in that page's coordinates. Return true if it hit a link or picture. */
+    onTap: (Int, Offset) -> Boolean = { _, _ -> false },
     content: @Composable (Int) -> Unit,
 ) {
     BoxWithConstraints(modifier) {
@@ -88,6 +90,7 @@ fun BookView(
         val requested = (if (spread) page - page % 2 else page).coerceIn(0, lastPos)
         // Read through this inside gestures, so a re-paginated edition never leaves a gesture with a stale page count.
         val lastPosState = rememberUpdatedState(lastPos)
+        val onTapState = rememberUpdatedState(onTap)
 
         var localPos by remember { mutableIntStateOf(requested) }
         var turn by remember { mutableStateOf<Turn?>(null) }
@@ -212,8 +215,13 @@ fun BookView(
                                 } while (ev.changes.any { it.pressed })
                             }
                             1 -> {
-                                val forward = if (spread) down.position.x >= hinge else down.position.x >= w / 2f
-                                turnBy(forward, cy)
+                                val onRight = spread && down.position.x >= hinge
+                                val idx = if (onRight) localPos + 1 else localPos
+                                val local = Offset(down.position.x - (if (onRight) hinge else 0f), down.position.y)
+                                if (!onTapState.value(idx, local)) {
+                                    val forward = if (spread) down.position.x >= hinge else down.position.x >= w / 2f
+                                    turnBy(forward, cy)
+                                }
                             }
                             else -> {
                                 // Drag: the corner follows the finger.

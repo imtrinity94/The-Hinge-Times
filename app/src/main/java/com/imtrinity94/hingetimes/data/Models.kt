@@ -13,7 +13,8 @@ data class Feed(
 )
 
 /** Inline formatting inside a paragraph, as character offsets into its text. */
-data class Span(val start: Int, val end: Int, val style: Int) {
+/** [url] is set for links, so they can be opened from the page. */
+data class Span(val start: Int, val end: Int, val style: Int, val url: String? = null) {
     companion object {
         const val BOLD = 1
         const val ITALIC = 2
@@ -29,7 +30,8 @@ sealed interface Block {
     data class Heading(val text: String, val level: Int = 2) : Block
     data class Bullet(val text: String, val spans: List<Span> = emptyList()) : Block
     data class Code(val text: String) : Block
-    data class Image(val url: String, val caption: String) : Block
+    /** [w] and [h] are the picture's size from the HTML when known (0 = unknown); only their ratio is used. */
+    data class Image(val url: String, val caption: String, val w: Int = 0, val h: Int = 0) : Block
 }
 
 data class Article(

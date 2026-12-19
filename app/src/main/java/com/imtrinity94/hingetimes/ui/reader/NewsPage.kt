@@ -149,9 +149,9 @@ private fun Picture(p: ImagePiece, m: PageMetrics, modifier: Modifier) {
         AsyncImage(
             model = p.url,
             contentDescription = null,
-            contentScale = ContentScale.Crop,
+            contentScale = ContentScale.Fit,
             colorFilter = matrix?.let { ColorFilter.colorMatrix(it) },
-            modifier = Modifier.fillMaxWidth().height(with(d) { p.imageH.toDp() }).background(pal.pictureBg),
+            modifier = Modifier.fillMaxWidth().height(with(d) { p.imageH.toDp() }),
         )
         val cap = p.caption
         if (cap != null) {

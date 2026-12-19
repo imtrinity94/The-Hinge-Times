@@ -107,7 +107,10 @@ object HtmlBlocks {
                         val start = r.sb.length
                         node.childNodes().forEach { inline(it, r) }
                         val style = styleOf(node)
-                        if (style != 0 && r.sb.length > start) r.spans += Span(start, r.sb.length, style)
+                        if (style != 0 && r.sb.length > start) {
+                            val url = if (style and Span.LINK != 0) node.absUrl("href").takeIf { it.startsWith("http") } else null
+                            r.spans += Span(start, r.sb.length, style, url)
+                        }
                     }
                 }
             }
@@ -288,7 +291,14 @@ object HtmlBlocks {
         ) return
         if (out.any { it is Block.Image && it.url == src }) return
         val cap = caption.ifBlank { img.attr("alt").trim().takeIf { it.length in 4..160 }.orEmpty() }
-        out += Block.Image(src, cap)
+        // Size, for fitting the whole picture on the page: width/height attributes, or WordPress's data-orig-size.
+        var iw = w ?: 0
+        var ih = h ?: 0
+        if (iw <= 0 || ih <= 0) {
+            val orig = img.attr("data-orig-size").split(",").mapNotNull { it.trim().toIntOrNull() }
+            if (orig.size == 2) { iw = orig[0]; ih = orig[1] }
+        }
+        out += Block.Image(src, cap, iw.coerceAtLeast(0), ih.coerceAtLeast(0))
     }
 
     /** Drops empty pieces and repeated headings, and joins headings that were split across tags. */

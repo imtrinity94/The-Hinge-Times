@@ -209,7 +209,7 @@ class FeedRepository(context: Context) {
 
     private fun spansToJson(spans: List<Span>): JSONArray {
         val arr = JSONArray()
-        spans.forEach { arr.put(JSONArray().put(it.start).put(it.end).put(it.style)) }
+        spans.forEach { arr.put(JSONArray().put(it.start).put(it.end).put(it.style).put(it.url ?: "")) }
         return arr
     }
 
@@ -217,7 +217,7 @@ class FeedRepository(context: Context) {
         if (arr == null) return emptyList()
         return (0 until arr.length()).mapNotNull {
             val a = arr.optJSONArray(it) ?: return@mapNotNull null
-            Span(a.optInt(0), a.optInt(1), a.optInt(2))
+            Span(a.optInt(0), a.optInt(1), a.optInt(2), a.optString(3).takeIf { u -> u.startsWith("http") })
         }
     }
 
@@ -230,7 +230,7 @@ class FeedRepository(context: Context) {
                     is Block.Heading -> JSONObject().put("k", "h").put("t", b.text).put("l", b.level)
                     is Block.Bullet -> JSONObject().put("k", "li").put("t", b.text).put("s", spansToJson(b.spans))
                     is Block.Code -> JSONObject().put("k", "code").put("t", b.text)
-                    is Block.Image -> JSONObject().put("k", "img").put("t", b.url).put("c", b.caption)
+                    is Block.Image -> JSONObject().put("k", "img").put("t", b.url).put("c", b.caption).put("w", b.w).put("h", b.h)
                 }
             )
         }
@@ -249,7 +249,7 @@ class FeedRepository(context: Context) {
                 "h" -> Block.Heading(t, b.optInt("l", 2))
                 "li" -> Block.Bullet(t, spansFromJson(b.optJSONArray("s")))
                 "code" -> Block.Code(t)
-                "img" -> Block.Image(t, b.optString("c"))
+                "img" -> Block.Image(t, b.optString("c"), b.optInt("w"), b.optInt("h"))
                 else -> null
             }
         }

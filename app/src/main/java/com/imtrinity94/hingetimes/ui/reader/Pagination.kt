@@ -63,6 +63,7 @@ data class TextPiece(
 data class ImagePiece(
     val url: String,
     val tone: PictureTone,
+    /** Shown whole (never cropped) inside a box this tall and as wide as the column. */
     val imageH: Float,
     val caption: TextLayoutResult?,
     override val height: Float,
@@ -159,7 +160,10 @@ class Paginator(
             if (sp.style and Span.CODE != 0) addStyle(
                 SpanStyle(fontFamily = FontFamily.Monospace, fontSize = 0.86.em, background = st.codeBg), start, end,
             )
-            if (sp.style and Span.LINK != 0) addStyle(SpanStyle(textDecoration = TextDecoration.Underline), start, end)
+            if (sp.style and Span.LINK != 0) {
+                addStyle(SpanStyle(textDecoration = TextDecoration.Underline), start, end)
+                sp.url?.let { addStringAnnotation(LINK_TAG, it, start, end) }
+            }
         }
     }
 
@@ -230,14 +234,16 @@ class Paginator(
     }
 
     private fun addImage(b: Block.Image) {
-        val fullH = minOf(m.contentW * 0.62f, m.contentH * 0.42f)
         val cap = b.caption.takeIf { it.isNotBlank() }?.let { measure(it, st.caption, m.contentW) }
         val capH = cap?.let { m.captionGap + it.size.height } ?: 0f
+        // The whole picture always shows: its natural height at column width, at most a full page.
+        val natural = if (b.w > 0 && b.h > 0) m.contentW * b.h / b.w else m.contentW * 0.62f
+        val fullH = minOf(natural, m.contentH - capH).coerceAtLeast(m.contentH * 0.12f)
         val space = spaceFor()
         val imgH = when {
             cur.isEmpty() || space >= fullH + capH -> fullH
-            // Not much room: use a shorter (more cropped) picture rather than leave a gap.
-            space - capH >= fullH * 0.6f -> space - capH
+            // A little short of room: show the whole picture a bit smaller rather than leave a gap.
+            space - capH >= fullH * 0.7f && space - capH >= m.contentH * 0.2f -> space - capH
             else -> {
                 // No room: keep setting the text and put the picture at the top of the next page.
                 deferred.addLast(b)
@@ -246,4 +252,42 @@ class Paginator(
         }
         add(ImagePiece(b.url, toneFor(article.feedUrl), imgH, cap, imgH + capH))
     }
+}
+
+const val LINK_TAG = "url"
+
+/** Something tappable on a page. */
+sealed interface PageTarget {
+    data class Link(val url: String) : PageTarget
+    data class Picture(val url: String) : PageTarget
+}
+
+/**
+ * Finds the link or picture under a tap at ([x], [y]) in page coordinates, walking the pieces in the same
+ * order and spacing as [NewsPage] lays them out.
+ */
+fun hitTest(spec: PageSpec, m: PageMetrics, x: Float, y: Float): PageTarget? {
+    if (x < m.padX || x > m.pageW - m.padX) return null
+    var top = m.padTop + m.stripH + m.stripGap
+    for (p in spec.pieces) {
+        val bottom = top + p.height
+        if (y in top..bottom) {
+            return when (p) {
+                is ImagePiece -> if (y <= top + p.imageH) PageTarget.Picture(p.url) else null
+                is TextPiece -> {
+                    val pad = if (p.boxed) m.boxPad else 0f
+                    val local = androidx.compose.ui.geometry.Offset(x - m.padX - pad, y - top - pad + p.startY)
+                    val off = p.layout.getOffsetForPosition(local)
+                    val box = p.layout.getBoundingBox(off.coerceIn(0, (p.layout.layoutInput.text.length - 1).coerceAtLeast(0)))
+                    val slop = 24f
+                    if (local.x < box.left - slop || local.x > box.right + slop || local.y < box.top - slop || local.y > box.bottom + slop) return null
+                    p.layout.layoutInput.text.getStringAnnotations(LINK_TAG, off, off).firstOrNull()?.let { PageTarget.Link(it.item) }
+                        ?: p.layout.layoutInput.text.getStringAnnotations(LINK_TAG, (off - 1).coerceAtLeast(0), (off - 1).coerceAtLeast(0)).firstOrNull()?.let { PageTarget.Link(it.item) }
+                }
+                is RulePiece -> null
+            }
+        }
+        top = bottom + m.gap
+    }
+    return null
 }
