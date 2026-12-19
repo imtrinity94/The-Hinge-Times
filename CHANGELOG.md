@@ -2,7 +2,7 @@
 
 All notable changes to The Hinge Times. Newest first.
 
-## Unreleased
+## 0.5.2 — 2026-12-19
 
 - Front page: pictures no longer spill over the headlines and summaries next to them; each picture takes its own space at its own proportions.
 - Front page: the date and the edition time in the line under the masthead are no longer cut short.
