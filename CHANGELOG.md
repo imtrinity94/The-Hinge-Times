@@ -2,7 +2,7 @@
 
 All notable changes to The Hinge Times. Newest first.
 
-## Unreleased
+## 0.4.1 — 2026-12-19
 
 - Fixed: the reader could seem stuck at the end. The last page now turns to an end page ("That's the end of today's edition", or "That's all from Android Authority for now" when reading one source), so it's clear the edition is over.
 - Fixed: a page could stay half-turned and block every tap and swipe if the edition updated in the background during a turn.
