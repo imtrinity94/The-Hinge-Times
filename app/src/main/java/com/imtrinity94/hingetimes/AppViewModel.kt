@@ -29,6 +29,9 @@ data class ReadingSettings(
 )
 
 /** Progress and result of adding several sources at once. */
+/** Value of the reader filter that means "the starred stories" rather than one source. */
+const val STARRED = "starred:"
+
 sealed interface BulkState {
     data object Idle : BulkState
     data class Working(val done: Int, val total: Int) : BulkState
@@ -131,9 +134,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val onlySource: StateFlow<String?> = _onlySource.asStateFlow()
     private var mainEditionPage = 0
 
+    /** Stories the reader starred, newest star first. */
+    private val _starred = MutableStateFlow<List<Article>>(emptyList())
+    val starred: StateFlow<List<Article>> = _starred.asStateFlow()
+
     init {
         viewModelScope.launch {
             val (f, a) = withContext(Dispatchers.IO) { repo.loadFeeds() to repo.loadArticles() }
+            _starred.value = withContext(Dispatchers.IO) { repo.loadStarred() }
             _feeds.value = f
             _articles.value = a
             if (f.isNotEmpty()) refresh()
@@ -150,6 +158,22 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (_onlySource.value == null) mainEditionPage = _page.value
         _onlySource.value = feed.feedUrl
         _page.value = 0
+    }
+
+    /** Opens the starred stories as their own little paper; the place in the full edition is kept. */
+    fun readStarred() {
+        if (_onlySource.value == null) mainEditionPage = _page.value
+        _onlySource.value = STARRED
+        _page.value = 0
+    }
+
+    fun toggleStar(a: Article) {
+        val cur = _starred.value
+        val adding = cur.none { it.id == a.id }
+        val list = if (adding) listOf(a) + cur else cur.filterNot { it.id == a.id }
+        _starred.value = list
+        viewModelScope.launch(Dispatchers.IO) { repo.saveStarred(list) }
+        _message.value = if (adding) "Starred. Find it under \u2605 Starred on the front page" else "Removed from starred"
     }
 
     fun showAll() {

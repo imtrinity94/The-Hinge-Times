@@ -83,6 +83,8 @@ fun FrontPage(
     onOpenSources: () -> Unit,
     onOpenSettings: () -> Unit,
     onReadAll: () -> Unit,
+    starredCount: Int = 0,
+    onOpenStarred: () -> Unit = {},
 ) {
     val family = familyFor(font)
     val k = textScale * opticalScale(font)
@@ -93,7 +95,7 @@ fun FrontPage(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = if (wide) 28.dp else 16.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Masthead(wide, sourceNames, totalStories, updatedAt, refreshing, onRefresh, onOpenSources, onOpenSettings)
+            Masthead(wide, sourceNames, totalStories, updatedAt, refreshing, onRefresh, onOpenSources, onOpenSettings, starredCount, onOpenStarred)
             val lead = edition.lead
             if (lead != null) {
                 if (wide) WideLead(lead, edition.side, family, k, onOpen) else NarrowStory(lead, family, k, true, onOpen)
@@ -155,6 +157,8 @@ private fun Masthead(
     onRefresh: () -> Unit,
     onOpenSources: () -> Unit,
     onOpenSettings: () -> Unit,
+    starredCount: Int,
+    onOpenStarred: () -> Unit,
 ) {
     val cal = Calendar.getInstance()
     val volume = toRoman(cal.get(Calendar.YEAR) - 2025)
@@ -163,7 +167,13 @@ private fun Masthead(
     val edition = if (updatedAt > 0) "Edition of " + SimpleDateFormat("HH:mm", Locale.ENGLISH).format(Date(updatedAt)) else ""
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Small("Vol. $volume · No. $number", Modifier.weight(1f))
+            Small("Vol. $volume · No. $number", Modifier)
+            // Kept small on purpose: the starred stories are one tap away but don't compete with the news.
+            Small(
+                if (starredCount > 0) "  \u00b7  \u2605 Starred $starredCount" else "  \u00b7  \u2605 Starred",
+                Modifier.weight(1f).clickable(onClickLabel = "Open starred stories", role = Role.Button, onClick = onOpenStarred)
+                    .padding(vertical = 12.dp),
+            )
             HeaderLink(if (refreshing) "Updating…" else "Update", enabled = !refreshing, onClick = onRefresh)
             HeaderLink("Sources", enabled = true, onClick = onOpenSources)
             HeaderLink("Aa", enabled = true, onClick = onOpenSettings)

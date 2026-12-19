@@ -66,6 +66,8 @@ fun SettingsScreen(
     onFont: (BodyFont) -> Unit,
     onTextScale: (Float) -> Unit,
     onBack: () -> Unit,
+    starredCount: Int = 0,
+    onOpenStarred: () -> Unit = {},
 ) {
     // The slider moves a local value; the pages are only re-set when the finger lifts.
     var scale by remember { mutableFloatStateOf(settings.textScale) }
@@ -82,6 +84,7 @@ fun SettingsScreen(
             Row(Modifier.fillMaxSize()) {
                 Column(Modifier.weight(1f).fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)) {
                     Controls(settings, scale, { scale = it }, onTheme, onFont, onTextScale)
+                    StarredLink(starredCount, onOpenStarred)
                 }
                 VerticalDivider(color = Rule, modifier = Modifier.padding(vertical = 24.dp))
                 Box(Modifier.weight(1f).fillMaxSize().padding(24.dp)) { Preview(settings.font, scale) }
@@ -91,7 +94,22 @@ fun SettingsScreen(
                 Controls(settings, scale, { scale = it }, onTheme, onFont, onTextScale)
                 Spacer(Modifier.height(20.dp))
                 Preview(settings.font, scale)
+                StarredLink(starredCount, onOpenStarred)
             }
+        }
+    }
+}
+
+/** Quiet link to the starred stories. */
+@Composable
+private fun StarredLink(count: Int, onClick: () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(top = 24.dp)) {
+        HorizontalDivider(color = Ink, thickness = 1.dp)
+        TextButton(onClick = onClick, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            Text(
+                "\u2605 Starred stories" + (if (count > 0) " ($count)" else "") + "  \u203a",
+                fontFamily = Tinos, fontSize = 16.sp, color = Ink, modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }

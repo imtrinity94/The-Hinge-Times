@@ -29,6 +29,7 @@ class FeedRepository(context: Context) {
 
     private val feedsFile = File(context.filesDir, "feeds.json")
     private val articlesFile = File(context.filesDir, "articles.json")
+    private val starredFile = File(context.filesDir, "starred.json")
 
     /** Feeds whose body text is shorter than this get the full article fetched from the website. */
     private val shortBodyChars = 900
@@ -70,6 +71,18 @@ class FeedRepository(context: Context) {
         val arr = JSONArray()
         articles.forEach { arr.put(articleToJson(it)) }
         articlesFile.writeText(arr.toString())
+    }
+
+    /** Starred stories are stored whole, so they stay after they drop out of the feeds. */
+    fun loadStarred(): List<Article> = runCatching {
+        val arr = JSONArray(starredFile.readText())
+        (0 until arr.length()).map { articleFromJson(arr.getJSONObject(it)) }
+    }.getOrDefault(emptyList())
+
+    fun saveStarred(articles: List<Article>) {
+        val arr = JSONArray()
+        articles.forEach { arr.put(articleToJson(it)) }
+        starredFile.writeText(arr.toString())
     }
 
     // ---------- network ----------

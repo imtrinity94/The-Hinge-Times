@@ -50,7 +50,7 @@ private val dateFormat = SimpleDateFormat("d MMM yyyy", Locale.ENGLISH)
  * otherwise a blank sheet (the empty right-hand page after an odd end page).
  */
 @Composable
-fun NewsPage(spec: PageSpec?, m: PageMetrics, totalPages: Int, endNote: String? = null) {
+fun NewsPage(spec: PageSpec?, m: PageMetrics, totalPages: Int, endNote: String? = null, starred: Boolean = false) {
     val d = LocalDensity.current
     val pal = LocalPalette.current
     val ink = pal.ink
@@ -82,6 +82,11 @@ fun NewsPage(spec: PageSpec?, m: PageMetrics, totalPages: Int, endNote: String? 
                 )
                 val date = if (spec.article.dateMillis > 0) dateFormat.format(Date(spec.article.dateMillis)).uppercase() else ""
                 Text(date, fontFamily = Tinos, fontSize = 11.sp, letterSpacing = 1.4.sp, color = Ink)
+                // Tap to star the story (the tap is handled by the reader; this only shows the state).
+                Text(
+                    if (starred) "\u2605" else "\u2606", fontFamily = Tinos, fontSize = 16.sp,
+                    color = if (starred) Ink else InkSoft, modifier = Modifier.padding(start = 10.dp),
+                )
             }
             Spacer(Modifier.height(with(d) { m.stripGap.toDp() }))
 

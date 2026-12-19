@@ -84,14 +84,22 @@ private fun App(vm: AppViewModel, reading: ReadingSettings, foldIsVertical: Bool
     val bulk by vm.bulk.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
     val onlySource by vm.onlySource.collectAsStateWithLifecycle()
+    val starred by vm.starred.collectAsStateWithLifecycle()
+    val starredIds = remember(starred) { starred.map { it.id }.toSet() }
+    // Where the starred stories were opened from, so Back returns there.
+    var starredFrom by rememberSaveable { mutableStateOf("front") }
     val updatedAt by vm.updatedAt.collectAsStateWithLifecycle()
     val jumpTo by vm.jumpTo.collectAsStateWithLifecycle()
     val unfoldTip by vm.unfoldTip.collectAsStateWithLifecycle()
     val feedTones = remember(feeds) { feeds.mapNotNull { f -> f.tone?.let { f.feedUrl to it } }.toMap() }
     val edition = remember(articles) { articles.take(60) }
-    val shown = remember(articles, onlySource) {
+    val shown = remember(articles, onlySource, starred) {
         val only = onlySource
-        if (only == null) edition else articles.filter { it.feedUrl == only }
+        when (only) {
+            null -> edition
+            STARRED -> starred
+            else -> articles.filter { it.feedUrl == only }
+        }
     }
     val front = remember(edition, feedTones, tone) { FrontPicker.build(edition, toneFor = { url -> feedTones[url] ?: tone }) }
     val onlyTitle = feeds.firstOrNull { it.feedUrl == onlySource }?.title
@@ -129,6 +137,8 @@ private fun App(vm: AppViewModel, reading: ReadingSettings, foldIsVertical: Bool
                         onFont = vm::setFont,
                         onTextScale = vm::setTextScale,
                         onBack = { open(mainScreen) },
+                        starredCount = starred.size,
+                        onOpenStarred = { starredFrom = "settings"; vm.readStarred(); open("reader") },
                     )
                 }
                 screen == "sources" -> {
@@ -164,6 +174,8 @@ private fun App(vm: AppViewModel, reading: ReadingSettings, foldIsVertical: Bool
                         onOpenSources = { open("sources") },
                         onOpenSettings = { open("settings") },
                         onReadAll = { vm.showAll(); vm.setPage(0); open("reader") },
+                        starredCount = starred.size,
+                        onOpenStarred = { starredFrom = "front"; vm.readStarred(); open("reader") },
                     )
                     if (isFoldable && !spread && unfoldTip) {
                         UnfoldPrompt(
@@ -177,7 +189,8 @@ private fun App(vm: AppViewModel, reading: ReadingSettings, foldIsVertical: Bool
                 else -> {
                     // Back from a single source returns to Sources (where its Read button was tapped);
                     // back from the full paper returns to the front page.
-                    BackHandler(enabled = onlySource != null) { vm.showAll(); open("sources") }
+                    BackHandler(enabled = onlySource != null && onlySource != STARRED) { vm.showAll(); open("sources") }
+                    BackHandler(enabled = onlySource == STARRED) { vm.showAll(); open(starredFrom) }
                     BackHandler(enabled = onlySource == null && edition.isNotEmpty()) { open("front") }
                     ReaderScreen(
                         articles = shown,
@@ -191,11 +204,18 @@ private fun App(vm: AppViewModel, reading: ReadingSettings, foldIsVertical: Bool
                         onPageChange = vm::setPage,
                         onOpenSources = { open("sources") },
                         onRefresh = vm::refresh,
-                        onShowAll = vm::showAll,
+                        onShowAll = {
+                            val wasStarred = onlySource == STARRED
+                            vm.showAll()
+                            if (wasStarred) open(starredFrom)
+                        },
                         onOpenSettings = { open("settings") },
                         reading = reading,
                         jumpTo = jumpTo,
                         onJumped = vm::jumpDone,
+                        starredIds = starredIds,
+                        onToggleStar = vm::toggleStar,
+                        starredView = onlySource == STARRED,
                     )
                 }
             }

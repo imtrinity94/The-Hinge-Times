@@ -2,6 +2,11 @@
 
 All notable changes to The Hinge Times. Newest first.
 
+## 0.7.0 — 2026-12-19
+
+- Star stories while reading: tap the small ☆ at the top right of any page to keep that story (★). Starred stories are stored whole, so they stay after they drop out of your feeds.
+- Starred stories open as their own little paper. The way in is kept quiet: a small "★ Starred" link in the line above the masthead on the front page, and "★ Starred stories" at the end of the reading settings (Aa). Back returns to where you opened them.
+
 ## 0.6.0 — 2026-12-19
 
 - Sources: new "Add several at once" box. Paste any number of blog, website or feed addresses (one per line; text around them is ignored) and tap Add all. Each one is looked up like a single address, four at a time; you see the progress, then which were added, which you already had and which had no feed.

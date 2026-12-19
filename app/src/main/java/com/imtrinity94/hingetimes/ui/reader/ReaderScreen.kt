@@ -75,6 +75,9 @@ fun ReaderScreen(
     reading: ReadingSettings,
     jumpTo: String? = null,
     onJumped: () -> Unit = {},
+    starredIds: Set<String> = emptySet(),
+    onToggleStar: (Article) -> Unit = {},
+    starredView: Boolean = false,
 ) {
     val context = LocalContext.current
     val reduceMotion = remember {
@@ -124,10 +127,10 @@ fun ReaderScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    "Reading only $onlySource", fontFamily = Tinos, fontStyle = FontStyle.Italic, fontSize = 14.sp, color = InkSoft,
+                    if (starredView) "Your starred stories" else "Reading only $onlySource", fontFamily = Tinos, fontStyle = FontStyle.Italic, fontSize = 14.sp, color = InkSoft,
                     maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
                 )
-                HeaderAction("All sources", enabled = true, onClick = onShowAll)
+                HeaderAction(if (starredView) "Back to the paper" else "All sources", enabled = true, onClick = onShowAll)
             }
             HorizontalDivider(color = Ink, thickness = 1.dp)
         }
@@ -139,6 +142,11 @@ fun ReaderScreen(
                     body = "Add a blog or website and its posts arrive here, set like a newspaper.",
                     action = "Add a source", onAction = onOpenSources,
                 )
+                starredView && articles.isEmpty() -> EmptyState(
+                    title = "No starred stories yet",
+                    body = "Tap the \u2606 at the top right of any page to keep that story here.",
+                    action = null, onAction = null,
+                )
                 articles.isEmpty() && refreshing -> EmptyState("Printing today's edition…", "Fetching your sources.", null, null)
                 articles.isEmpty() -> EmptyState(
                     title = "Nothing to read yet",
@@ -147,8 +155,13 @@ fun ReaderScreen(
                 )
                 else -> Edition(
                     articles, defaultTone, feedTones, reading, spread, page, onPageChange, reduceMotion,
-                    endNote = if (onlySource != null) "That's all from $onlySource for now." else "That's the end of today's edition.",
+                    endNote = when {
+                        starredView -> "That's all your starred stories."
+                        onlySource != null -> "That's all from $onlySource for now."
+                        else -> "That's the end of today's edition."
+                    },
                     jumpTo = jumpTo, onJumped = onJumped,
+                    starredIds = starredIds, onToggleStar = onToggleStar,
                 ) { url ->
                     if (url.isNotBlank()) runCatching {
                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -172,6 +185,8 @@ private fun Edition(
     endNote: String,
     jumpTo: String?,
     onJumped: () -> Unit,
+    starredIds: Set<String>,
+    onToggleStar: (Article) -> Unit,
     openLink: (String) -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -217,18 +232,29 @@ private fun Edition(
                 paper = pal.paper,
                 onTap = { idx, at ->
                     val spec = list.getOrNull(idx)
-                    when (val target = spec?.let { hitTest(it, metrics, at.x, at.y) }) {
-                        is PageTarget.Link -> { openLink(target.url); true }
-                        is PageTarget.Picture -> {
-                            val pictures = spec.article.blocks.filterIsInstance<Block.Image>()
-                            viewer = pictures to pictures.indexOfFirst { it.url == target.url }.coerceAtLeast(0)
-                            true
+                    // The star: the right-hand end of the strip at the top of the page (a finger-sized area).
+                    val starW = with(density) { 56.dp.toPx() }
+                    val starH = metrics.padTop + metrics.stripH + with(density) { 10.dp.toPx() }
+                    if (spec != null && at.y <= starH && at.x >= metrics.pageW - metrics.padX - starW) {
+                        onToggleStar(spec.article)
+                        true
+                    } else {
+                        when (val target = spec?.let { hitTest(it, metrics, at.x, at.y) }) {
+                            is PageTarget.Link -> { openLink(target.url); true }
+                            is PageTarget.Picture -> {
+                                val pictures = spec.article.blocks.filterIsInstance<Block.Image>()
+                                viewer = pictures to pictures.indexOfFirst { it.url == target.url }.coerceAtLeast(0)
+                                true
+                            }
+                            null -> false
                         }
-                        null -> false
                     }
                 },
             ) { idx ->
-                NewsPage(list.getOrNull(idx), metrics, list.size, endNote = if (idx == list.size) endNote else null)
+                NewsPage(
+                    list.getOrNull(idx), metrics, list.size, endNote = if (idx == list.size) endNote else null,
+                    starred = list.getOrNull(idx)?.article?.id in starredIds,
+                )
             }
             viewer?.let { (pictures, start) ->
                 if (pictures.isNotEmpty()) ImageViewer(pictures, start, onClose = { viewer = null })
