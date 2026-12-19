@@ -17,6 +17,9 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      # True once the Play upload key secrets are added (docs/play-store/PUBLISHING.md).
+      HAS_UPLOAD_KEY: ${{ secrets.UPLOAD_KEYSTORE_BASE64 != '' }}
     steps:
       - uses: actions/checkout@v5
 
@@ -46,6 +49,32 @@ jobs:
         with:
           name: TheHingeTimes-apk
           path: dist/*.apk
+
+      # Google Play: an App Bundle signed with the private upload key. Kept as a private Actions artifact
+      # (not attached to the public release); download it and upload it in Play Console.
+      - name: Build the Play App Bundle
+        if: env.HAS_UPLOAD_KEY == 'true'
+        env:
+          UPLOAD_KEYSTORE_BASE64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+          UPLOAD_STORE_PASSWORD: ${{ secrets.UPLOAD_STORE_PASSWORD }}
+          UPLOAD_KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+          UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+          VERSION: ${{ steps.apk.outputs.version }}
+        run: |
+          echo "$UPLOAD_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          export UPLOAD_KEYSTORE_PATH="$RUNNER_TEMP/upload.jks"
+          ./gradlew --no-daemon bundleRelease -Pplay=true
+          mkdir -p play
+          cp app/build/outputs/bundle/release/app-release.aab "play/TheHingeTimes-${VERSION}.aab"
+          rm -f "$RUNNER_TEMP/upload.jks"
+
+      - name: Keep the App Bundle
+        if: env.HAS_UPLOAD_KEY == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: TheHingeTimes-play-bundle
+          path: play/*.aab
+          retention-days: 30
 
       - name: Is this version released yet?
         id: rel

@@ -1,11 +1,15 @@
 package com.imtrinity94.hingetimes.data
 
-/** A source the reader subscribes to. [tone] overrides the default picture setting; null means "use the default". */
+/**
+ * A source the reader subscribes to. [tone] overrides the default picture setting; null means "use the default".
+ * [fullText]: when the feed only carries a summary, read the article from the website. Off unless the reader turns it on.
+ */
 data class Feed(
     val feedUrl: String,
     val title: String,
     val siteUrl: String,
     val tone: PictureTone? = null,
+    val fullText: Boolean = false,
 )
 
 /** Inline formatting inside a paragraph, as character offsets into its text. */

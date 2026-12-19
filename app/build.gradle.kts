@@ -26,6 +26,17 @@ android {
             keyAlias = "hingetimes"
             keyPassword = "hingetimes"
         }
+        // Google Play upload key. Private: it comes from GitHub secrets (see docs/play-store/PUBLISHING.md),
+        // never from the repo. Used only when the build is run with -Pplay=true.
+        val uploadStore = System.getenv("UPLOAD_KEYSTORE_PATH")
+        if (uploadStore != null && file(uploadStore).exists()) {
+            create("upload") {
+                storeFile = file(uploadStore)
+                storePassword = System.getenv("UPLOAD_STORE_PASSWORD")
+                keyAlias = System.getenv("UPLOAD_KEY_ALIAS")
+                keyPassword = System.getenv("UPLOAD_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
@@ -34,7 +45,10 @@ android {
         }
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("sideload")
+            // -Pplay=true: the App Bundle for Google Play, signed with the private upload key.
+            // Otherwise: the APK for direct installs, signed with the shared sideload key.
+            val forPlay = project.hasProperty("play") && signingConfigs.findByName("upload") != null
+            signingConfig = signingConfigs.getByName(if (forPlay) "upload" else "sideload")
         }
     }
 

@@ -44,6 +44,7 @@ class FeedRepository(context: Context) {
                 title = o.optString("title"),
                 siteUrl = o.optString("siteUrl"),
                 tone = o.optString("tone").takeIf { t -> t.isNotBlank() }?.let { t -> runCatching { PictureTone.valueOf(t) }.getOrNull() },
+                fullText = o.optBoolean("fullText", false),
             )
         }
     }.getOrDefault(emptyList())
@@ -54,6 +55,7 @@ class FeedRepository(context: Context) {
             arr.put(
                 JSONObject().put("feedUrl", it.feedUrl).put("title", it.title).put("siteUrl", it.siteUrl)
                     .put("tone", it.tone?.name ?: "")
+                    .put("fullText", it.fullText)
             )
         }
         feedsFile.writeText(arr.toString())
@@ -151,8 +153,8 @@ class FeedRepository(context: Context) {
         val base = item.link.ifBlank { feed.siteUrl }
         var blocks = HtmlBlocks.parse(bodyHtml, base)
 
-        // Excerpt-only feed: read the article from the website instead.
-        if (textLength(blocks) < shortBodyChars && item.link.startsWith("http")) {
+        // Excerpt-only feed, and the reader asked for full articles from this source: read it from the website.
+        if (feed.fullText && textLength(blocks) < shortBodyChars && item.link.startsWith("http")) {
             val full = runCatching {
                 pages.withPermit {
                     val (page, finalUrl) = get(item.link)

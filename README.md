@@ -12,7 +12,7 @@ Unfold the phone and the edition opens as a two-page spread, with the hinge as t
 - **Set like a newspaper.** White paper, a Times New Roman–style serif ([Tinos](https://fonts.google.com/specimen/Tinos)), justified and hyphenated columns, one story per page.
 - **Quiet pictures.** Images are shown in soft grayscale by default. You can switch to black and white, colour or no pictures, for all sources or for each source.
 - **One source at a time.** Tap **Read** next to a source to read only that site.
-- **Formatting kept.** Bold, italic, inline code, headings, lists, quotes and code blocks print as on the site, and bold-only paragraphs that blogs use as section titles become headings. Excerpt-only feeds are read in full from the website.
+- **Formatting kept.** Bold, italic, inline code, headings, lists, quotes and code blocks print as on the site, and bold-only paragraphs that blogs use as section titles become headings. Excerpt-only feeds can be read in full from the website, if you turn that on for the source.
 - **Your way to read.** Paper, Sepia or Night; text size from 85% to 135%; Times, PT Serif, Crimson or PT Sans.
 - **Built for the fold.** Two pages when unfolded, one page when folded, and your place is kept as you switch.
 - **A real page turn.** Tap to turn, or drag a corner to curl the sheet over.
@@ -27,6 +27,10 @@ Unfold the phone and the edition opens as a two-page spread, with the hinge as t
 Every push to `main` also builds the APKs; you can find them under the [Actions tab](../../actions) as **TheHingeTimes-apk**.
 
 > Every APK is signed with the same key (`signing/sideload.keystore`), so new versions install over old ones. That key is in the repo, so it is only for direct installs; sign with a private key before publishing to a store.
+
+### Google Play
+
+The Play Store version is prepared but not published yet. See [docs/play-store/PUBLISHING.md](docs/play-store/PUBLISHING.md) for the full process, [the store listing](docs/play-store/listing.md) and the [privacy policy](docs/privacy-policy.md).
 
 ### Releasing a new version
 

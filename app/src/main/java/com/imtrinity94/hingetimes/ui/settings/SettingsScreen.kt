@@ -115,6 +115,11 @@ private fun Controls(
                 ThemeSwatch(t, selected = settings.theme == t, onClick = { onTheme(t) }, modifier = Modifier.weight(1f))
             }
         }
+        Text(
+            "Paper is the developer's pick: white paper and black ink, as a newspaper should be. " +
+                "Sepia and Night are just as good — choose whichever you like reading.",
+            fontFamily = Tinos, fontStyle = FontStyle.Italic, fontSize = 13.sp, color = InkSoft,
+        )
 
         Spacer(Modifier.height(4.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -183,6 +188,9 @@ private fun ThemeSwatch(theme: PaperTheme, selected: Boolean, onClick: () -> Uni
     ) {
         Text("Aa", fontFamily = Tinos, fontWeight = FontWeight.Bold, fontSize = 26.sp, color = p.ink)
         Text(theme.label, fontFamily = Tinos, fontSize = 14.sp, color = p.ink)
+        if (theme == PaperTheme.PAPER) {
+            Text("Recommended", fontFamily = Tinos, fontStyle = FontStyle.Italic, fontSize = 11.sp, color = p.inkSoft)
+        }
     }
 }
 

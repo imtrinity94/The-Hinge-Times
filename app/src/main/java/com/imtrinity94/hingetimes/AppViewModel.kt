@@ -155,12 +155,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun resetDiscover() { _discover.value = DiscoverState.Idle }
 
-    fun subscribe(feed: Feed, tone: PictureTone?) {
+    fun subscribe(feed: Feed, tone: PictureTone?, fullText: Boolean) {
         if (_feeds.value.any { it.feedUrl == feed.feedUrl }) {
             _message.value = "Already subscribed to ${feed.title}"
             return
         }
-        val list = _feeds.value + feed.copy(tone = tone)
+        val list = _feeds.value + feed.copy(tone = tone, fullText = fullText)
         _feeds.value = list
         _discover.value = DiscoverState.Idle
         viewModelScope.launch(Dispatchers.IO) { repo.saveFeeds(list) }
@@ -168,7 +168,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Renames a subscription, changes its feed address and/or its picture setting (null = the default). */
-    fun updateFeed(old: Feed, title: String, feedUrl: String, tone: PictureTone?) {
+    fun updateFeed(old: Feed, title: String, feedUrl: String, tone: PictureTone?, fullText: Boolean) {
         val newTitle = title.trim().ifBlank { old.title }
         var newUrl = feedUrl.trim().ifBlank { old.feedUrl }
         if (!newUrl.startsWith("http://") && !newUrl.startsWith("https://")) newUrl = "https://$newUrl"
@@ -176,7 +176,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             _message.value = "Already subscribed to that address"
             return
         }
-        val updated = old.copy(title = newTitle, feedUrl = newUrl, tone = tone)
+        val updated = old.copy(title = newTitle, feedUrl = newUrl, tone = tone, fullText = fullText)
         val list = _feeds.value.map { if (it.feedUrl == old.feedUrl) updated else it }
         _feeds.value = list
         val urlChanged = newUrl != old.feedUrl
@@ -187,10 +187,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             repo.saveFeeds(list)
             repo.saveArticles(arts)
         }
-        if (urlChanged) {
-            if (_onlySource.value == old.feedUrl) _onlySource.value = newUrl
-            refresh()
-        }
+        if (urlChanged && _onlySource.value == old.feedUrl) _onlySource.value = newUrl
+        if (urlChanged || fullText != old.fullText) refresh()
     }
 
     fun unsubscribe(feed: Feed) {

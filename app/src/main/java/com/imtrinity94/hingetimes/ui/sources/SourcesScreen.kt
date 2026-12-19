@@ -16,12 +16,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -65,9 +68,9 @@ fun SourcesScreen(
     tone: PictureTone,
     spread: Boolean,
     onDiscover: (String) -> Unit,
-    onSubscribe: (Feed, PictureTone?) -> Unit,
+    onSubscribe: (Feed, PictureTone?, Boolean) -> Unit,
     onUnsubscribe: (Feed) -> Unit,
-    onUpdate: (Feed, String, String, PictureTone?) -> Unit,
+    onUpdate: (Feed, String, String, PictureTone?, Boolean) -> Unit,
     onTone: (PictureTone) -> Unit,
     onRead: () -> Unit,
     onReadOnly: (Feed) -> Unit,
@@ -107,7 +110,7 @@ private fun SourceList(
     feeds: List<Feed>,
     defaultTone: PictureTone,
     onUnsubscribe: (Feed) -> Unit,
-    onUpdate: (Feed, String, String, PictureTone?) -> Unit,
+    onUpdate: (Feed, String, String, PictureTone?, Boolean) -> Unit,
     onRead: () -> Unit,
     onReadOnly: (Feed) -> Unit,
     scroll: Boolean = true,
@@ -134,7 +137,7 @@ private fun SourceList(
                 EditSource(
                     feed = f,
                     defaultTone = defaultTone,
-                    onSave = { title, url, t -> onUpdate(f, title, url, t); editing = null },
+                    onSave = { title, url, t, full -> onUpdate(f, title, url, t, full); editing = null },
                     onRemove = { onUnsubscribe(f); editing = null },
                     onCancel = { editing = null },
                 )
@@ -143,8 +146,12 @@ private fun SourceList(
                     Column(Modifier.weight(1f)) {
                         Text(f.title, fontFamily = Tinos, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(f.feedUrl.removePrefix("https://").removePrefix("http://"), fontFamily = Tinos, fontSize = 13.sp, color = InkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        f.tone?.let {
-                            Text("Pictures: ${it.label.lowercase()}", fontFamily = Tinos, fontStyle = FontStyle.Italic, fontSize = 12.sp, color = InkSoft)
+                        val notes = listOfNotNull(
+                            f.tone?.let { "Pictures: ${it.label.lowercase()}" },
+                            if (f.fullText) "Full articles" else null,
+                        )
+                        if (notes.isNotEmpty()) {
+                            Text(notes.joinToString(" · "), fontFamily = Tinos, fontStyle = FontStyle.Italic, fontSize = 12.sp, color = InkSoft)
                         }
                     }
                     SmallAction("Read") { onReadOnly(f) }
@@ -190,17 +197,38 @@ private fun PictureChoice(selected: PictureTone?, defaultTone: PictureTone, onSe
     }
 }
 
+/** Opt-in: read whole articles from the website when this source's feed only has summaries. */
+@Composable
+private fun FullTextOption(checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp)
+            .toggleable(value = checked, onValueChange = onChange, role = Role.Checkbox),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(checked = checked, onCheckedChange = null, colors = CheckboxDefaults.colors(checkedColor = Ink, checkmarkColor = Paper))
+        Spacer(Modifier.width(8.dp))
+        Column {
+            Text("Read full articles from the website", fontFamily = Tinos, fontSize = 16.sp, color = Ink)
+            Text(
+                "Only for sites whose feed gives just a summary. Off by default; long-press a page to open the story instead.",
+                fontFamily = Tinos, fontStyle = FontStyle.Italic, fontSize = 12.sp, color = InkSoft,
+            )
+        }
+    }
+}
+
 @Composable
 private fun EditSource(
     feed: Feed,
     defaultTone: PictureTone,
-    onSave: (String, String, PictureTone?) -> Unit,
+    onSave: (String, String, PictureTone?, Boolean) -> Unit,
     onRemove: () -> Unit,
     onCancel: () -> Unit,
 ) {
     var title by rememberSaveable(feed.feedUrl) { mutableStateOf(feed.title) }
     var url by rememberSaveable(feed.feedUrl) { mutableStateOf(feed.feedUrl) }
     var tone by rememberSaveable(feed.feedUrl) { mutableStateOf(feed.tone) }
+    var full by rememberSaveable(feed.feedUrl) { mutableStateOf(feed.fullText) }
     val fieldColors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Ink, unfocusedBorderColor = Ink, focusedLabelColor = Ink, cursorColor = Ink)
     Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedTextField(
@@ -215,9 +243,10 @@ private fun EditSource(
         )
         Text("Pictures from this source", fontFamily = Tinos, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Ink)
         PictureChoice(tone, defaultTone) { tone = it }
+        FullTextOption(full) { full = it }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
-                onClick = { onSave(title, url, tone) }, shape = square,
+                onClick = { onSave(title, url, tone, full) }, shape = square,
                 colors = ButtonDefaults.buttonColors(containerColor = Ink, contentColor = Paper),
             ) { Text("Save", fontFamily = Tinos) }
             OutlinedButton(onClick = onCancel, shape = square, border = BorderStroke(1.dp, Ink)) {
@@ -236,12 +265,13 @@ private fun AddSource(
     discover: DiscoverState,
     tone: PictureTone,
     onDiscover: (String) -> Unit,
-    onSubscribe: (Feed, PictureTone?) -> Unit,
+    onSubscribe: (Feed, PictureTone?, Boolean) -> Unit,
     onTone: (PictureTone) -> Unit,
     scroll: Boolean = true,
 ) {
     var address by rememberSaveable { mutableStateOf("") }
     var newTone by rememberSaveable { mutableStateOf<PictureTone?>(null) }
+    var newFull by rememberSaveable { mutableStateOf(false) }
     val mod = if (scroll) Modifier.fillMaxSize().verticalScroll(rememberScrollState()) else Modifier.fillMaxWidth()
     Column(mod.padding(horizontal = 24.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Add a source", fontFamily = Tinos, fontWeight = FontWeight.Bold, fontSize = 28.sp, color = Ink)
@@ -286,8 +316,9 @@ private fun AddSource(
                     HorizontalDivider(color = Rule)
                     Text("Pictures from this source", fontFamily = Tinos, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Ink)
                     PictureChoice(newTone, tone) { newTone = it }
+                    FullTextOption(newFull) { newFull = it }
                     Button(
-                        onClick = { onSubscribe(r.feed, newTone); address = ""; newTone = null }, shape = square,
+                        onClick = { onSubscribe(r.feed, newTone, newFull); address = ""; newTone = null; newFull = false }, shape = square,
                         colors = ButtonDefaults.buttonColors(containerColor = Ink, contentColor = Paper),
                         modifier = Modifier.fillMaxWidth().height(50.dp),
                     ) { Text("Subscribe", fontFamily = Tinos, fontSize = 17.sp) }
