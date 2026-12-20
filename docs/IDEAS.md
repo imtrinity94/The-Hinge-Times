@@ -21,6 +21,7 @@ Saved ideas for The Hinge Times — not scheduled, not released. Newest at the t
 
 ## App ideas
 
+- **Printing-press animation while the edition loads** (the "Printing today's edition… Fetching your sources." screen). Keep it light and calm: e.g. a small line drawing of a press whose roller turns slowly while a sheet slides out and the masthead "prints" onto it, ink colour following the theme (Paper / Sepia / Night). Small (around 120–160 dp), no continuous fast motion, stops as soon as the edition is ready, and replaced by the static text when the phone's animations are turned off.
 - Keep-screen-on timeout as a choice (5 / 10 / 20 minutes / until closed) instead of a fixed 10 minutes.
 - Swipe between pictures is in; consider swipe-down to close the picture viewer.
 - Ruled tables on the page (HTML tables printed as newspaper tables).
