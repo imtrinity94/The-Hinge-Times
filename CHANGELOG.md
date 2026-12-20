@@ -2,6 +2,11 @@
 
 All notable changes to The Hinge Times. Newest first.
 
+## 0.8.1 — 2026-12-20
+
+- Releases now carry only the installable APK (the debug build stays under Actions), so Obtainium and other updaters pick it without asking.
+- README: "Get the app" with an Obtainium button, and a "How to read the paper" guide to taps, long presses, pictures, stars and the screens.
+
 ## 0.8.0 — 2026-12-20
 
 - Keep the screen on while reading (Aa → "Keep the screen on while reading", on by default): the screen no longer dims or turns off while the front page or the pages are open, so a tap to wake it can't turn a page by mistake. After 10 minutes without a touch it goes back to the phone's own setting, so a paper left open doesn't drain the battery; Sources and Settings use the phone's setting.

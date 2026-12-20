@@ -113,5 +113,7 @@ jobs:
           target_commitish: ${{ github.sha }}
           name: The Hinge Times v${{ steps.apk.outputs.version }}
           body_path: release-notes.md
-          files: dist/*.apk
+          # Only the APK for installing; the debug build stays under Actions. One file per release means
+          # updaters like Obtainium pick it without asking.
+          files: dist/TheHingeTimes-${{ steps.apk.outputs.version }}.apk
           make_latest: true

@@ -19,16 +19,64 @@ Unfold the phone and the edition opens as a two-page spread, with the hinge as t
 - **Built for the fold.** Two pages when unfolded, one page when folded, and your place is kept as you switch.
 - **A real page turn.** Tap to turn, or drag a corner to curl the sheet over.
 - **Open the original.** Long-press any page to open the story in your browser.
+- **Star stories.** Tap ☆ on a page to keep the story; they stay after they leave the feed.
+- **Add sources in bulk.** Paste a list of addresses or import an OPML file.
+- **Screen stays on while reading**, so a tap never wakes the screen and turns a page by mistake.
 
-## Install
+## Get the app
+
+[<img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="54">](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/imtrinity94/The-Hinge-Times)
+[<img src="https://img.shields.io/github/v/release/imtrinity94/The-Hinge-Times?label=Download%20APK&style=for-the-badge&color=111111" alt="Download the APK" height="54">](../../releases/latest)
+
+**With Obtainium (recommended).** [Obtainium](https://github.com/ImranR98/Obtainium) installs apps straight from their GitHub releases and keeps them up to date. With Obtainium installed, tap the badge above on your phone; or in Obtainium tap **Add App**, paste `https://github.com/imtrinity94/The-Hinge-Times` and tap **Add**. New versions then show up in Obtainium as updates.
+
+**Directly.**
 
 1. On your phone, open the [latest release](../../releases/latest).
 2. Under **Assets**, tap `TheHingeTimes-<version>.apk` to download it.
 3. Open it and allow installing from that source when Android asks.
 
-Every push to `main` also builds the APKs; you can find them under the [Actions tab](../../actions) as **TheHingeTimes-apk**.
+Every push to `main` also builds the APKs (including a debug build); you can find them under the [Actions tab](../../actions) as **TheHingeTimes-apk**.
 
 > Every APK is signed with the same key (`signing/sideload.keystore`), so new versions install over old ones. That key is in the repo, so it is only for direct installs; sign with a private key before publishing to a store.
+
+## How to read the paper
+
+The paper keeps the everyday things to a plain tap, and puts the extras behind a long press, so reading never gets in the way.
+
+**Turning pages**
+
+| Do this | What happens |
+|---|---|
+| Tap the right half (or the right-hand page when unfolded) | Next page |
+| Tap the left half (or the left-hand page) | Previous page |
+| Drag from a page edge | The corner curls over with your finger; let go past halfway to turn, or before to drop it back |
+| Tap near the top or the bottom | The page turns from that corner |
+
+**Going further**
+
+| Do this | What happens |
+|---|---|
+| **Long-press** anywhere on a page | Opens that story on its website, in your browser |
+| Tap a link in the text (underlined) | Opens the link in your browser |
+| Tap a picture | Opens it full screen on black: swipe or use ‹ › for the story's other pictures, pinch or double-tap to zoom, + and − buttons, Back or ✕ to close |
+| Tap the ☆ at the top right of a page | Stars the story (★); tap again to unstar |
+
+**Finding your way**
+
+| Where | What it does |
+|---|---|
+| Front page | Today's edition as a broadsheet. Tap a story to open the paper at that story. Scroll to the bottom for **Read today's paper from page one** |
+| The masthead (*The Hinge Times*) | Opens **Sources** |
+| **Update** | Fetches new stories from all your sources |
+| **Sources** | Add, edit or remove sources; **Read** next to a source shows only that site; **Add several at once** takes a pasted list of addresses or an OPML file |
+| **Aa** | Paper, Sepia or Night; text size; typeface; keep the screen on while reading; **★ Starred stories** at the bottom |
+| **★ Starred** (small, above the masthead) | Your starred stories, as their own little paper |
+| Back | From the pages to the front page; from one source's or the starred stories back to where you opened them |
+
+**On a foldable**
+
+Unfold and the paper opens as a two-page spread with the hinge as the spine; fold it and the same edition carries on one page at a time on the cover screen, at the same place. On a folded foldable the front page offers a small reminder to unfold, which you can dismiss for the day or for good.
 
 ### Google Play
 
