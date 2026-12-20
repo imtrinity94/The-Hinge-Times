@@ -1,5 +1,11 @@
 package com.imtrinity94.hingetimes
 
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.runtime.DisposableEffect
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.ui.platform.LocalView
 import android.graphics.Color as AndroidColor
 import android.content.pm.PackageManager
 import android.os.Build
@@ -123,7 +129,32 @@ private fun App(vm: AppViewModel, reading: ReadingSettings, foldIsVertical: Bool
         }
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(Paper).safeDrawingPadding()) {
+    // Keep the screen on while the paper is open (front page or pages), until 10 minutes without a touch.
+    val view = LocalView.current
+    var lastTouch by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    val paperOpen = screen == "front" || screen == "reader"
+    LaunchedEffect(reading.keepAwake, paperOpen, lastTouch) {
+        if (reading.keepAwake && paperOpen) {
+            view.keepScreenOn = true
+            delay(10 * 60 * 1000L)
+        }
+        view.keepScreenOn = false
+    }
+    DisposableEffect(Unit) { onDispose { view.keepScreenOn = false } }
+
+    BoxWithConstraints(
+        Modifier.fillMaxSize().background(Paper).safeDrawingPadding()
+            // Notes each touch without using it, so taps and page turns work as before.
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        awaitPointerEvent(PointerEventPass.Initial)
+                        val now = System.currentTimeMillis()
+                        if (now - lastTouch > 5_000L) lastTouch = now
+                    }
+                }
+            },
+    ) {
         // Two pages when unfolded (a vertical hinge) or on any screen wide enough for two columns.
         val spread = foldIsVertical || maxWidth >= 600.dp
         Box(Modifier.fillMaxSize()) {
@@ -136,6 +167,7 @@ private fun App(vm: AppViewModel, reading: ReadingSettings, foldIsVertical: Bool
                         onTheme = vm::setTheme,
                         onFont = vm::setFont,
                         onTextScale = vm::setTextScale,
+                        onKeepAwake = vm::setKeepAwake,
                         onBack = { open(mainScreen) },
                         starredCount = starred.size,
                         onOpenStarred = { starredFrom = "settings"; vm.readStarred(); open("reader") },

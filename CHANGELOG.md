@@ -2,6 +2,10 @@
 
 All notable changes to The Hinge Times. Newest first.
 
+## 0.8.0 — 2026-12-20
+
+- Keep the screen on while reading (Aa → "Keep the screen on while reading", on by default): the screen no longer dims or turns off while the front page or the pages are open, so a tap to wake it can't turn a page by mistake. After 10 minutes without a touch it goes back to the phone's own setting, so a paper left open doesn't drain the battery; Sources and Settings use the phone's setting.
+
 ## 0.7.3 — 2026-12-19
 
 - Pictures with a broken address in the feed are repaired where possible: some blogs' feeds repeat a folder in picture addresses (Krisztian Kuklis's CMA feed has ".../cma/cma/img/..." for ".../cma/img/..."), so the picture doesn't exist there. When a picture's address is dead, the paper tries the address with the repeated folder removed.

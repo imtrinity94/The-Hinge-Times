@@ -26,6 +26,8 @@ data class ReadingSettings(
     val theme: PaperTheme = PaperTheme.PAPER,
     val font: BodyFont = BodyFont.TIMES,
     val textScale: Float = 1f,
+    /** Keep the screen from dimming or turning off while reading (until 10 minutes without a touch). */
+    val keepAwake: Boolean = true,
 )
 
 /** Progress and result of adding several sources at once. */
@@ -75,6 +77,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             theme = runCatching { PaperTheme.valueOf(prefs.getString("theme", PaperTheme.PAPER.name)!!) }.getOrDefault(PaperTheme.PAPER),
             font = runCatching { BodyFont.valueOf(prefs.getString("font", BodyFont.TIMES.name)!!) }.getOrDefault(BodyFont.TIMES),
             textScale = prefs.getFloat("textScale", 1f).coerceIn(0.8f, 1.5f),
+            keepAwake = prefs.getBoolean("keepAwake", true),
         )
     )
     val reading: StateFlow<ReadingSettings> = _reading.asStateFlow()
@@ -93,6 +96,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val v = scale.coerceIn(0.8f, 1.5f)
         _reading.value = _reading.value.copy(textScale = v)
         prefs.edit().putFloat("textScale", v).apply()
+    }
+
+    fun setKeepAwake(on: Boolean) {
+        _reading.value = _reading.value.copy(keepAwake = on)
+        prefs.edit().putBoolean("keepAwake", on).apply()
     }
 
     /** When the edition was last fetched, shown as "Edition of 08:30" on the front page. */
