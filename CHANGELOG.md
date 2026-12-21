@@ -2,6 +2,10 @@
 
 All notable changes to The Hinge Times. Newest first.
 
+## 0.9.0 — 2026-12-21
+
+- Add sources from other apps: share a page from Chrome (or any app) and pick "The Hinge Times" in the Share menu. The paper looks up that site's feed and shows its name and latest stories; tap Subscribe to add it, or Cancel. Already-subscribed sites are recognised.
+
 ## 0.8.1 — 2026-12-20
 
 - Releases now carry only the installable APK (the debug build stays under Actions), so Obtainium and other updaters pick it without asking.

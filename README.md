@@ -69,6 +69,7 @@ The paper keeps the everyday things to a plain tap, and puts the extras behind a
 | Front page | Today's edition as a broadsheet. Tap a story to open the paper at that story. Scroll to the bottom for **Read today's paper from page one** |
 | The masthead (*The Hinge Times*) | Opens **Sources** |
 | **Update** | Fetches new stories from all your sources |
+| Chrome (or any app) → **Share** → **The Hinge Times** | Finds that site's feed and asks whether to subscribe |
 | **Sources** | Add, edit or remove sources; **Read** next to a source shows only that site; **Add several at once** takes a pasted list of addresses or an OPML file |
 | **Aa** | Paper, Sepia or Night; text size; typeface; keep the screen on while reading; **★ Starred stories** at the bottom |
 | **★ Starred** (small, above the masthead) | Your starred stories, as their own little paper |

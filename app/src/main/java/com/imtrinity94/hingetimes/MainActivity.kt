@@ -1,5 +1,7 @@
 package com.imtrinity94.hingetimes
 
+import com.imtrinity94.hingetimes.ui.sources.ShareDialog
+import android.content.Intent
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.runtime.DisposableEffect
@@ -58,6 +60,7 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.light(AndroidColor.WHITE, AndroidColor.WHITE),
         )
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) handleShare(intent)
         val layoutInfo = WindowInfoTracker.getOrCreate(this).windowLayoutInfo(this)
         // A hinge sensor means a foldable, even while it's folded (when no fold is reported).
         val isFoldable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
@@ -77,6 +80,17 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleShare(intent)
+    }
+
+    /** A page shared from another app: look for its feed and ask before subscribing. */
+    private fun handleShare(intent: Intent?) {
+        if (intent?.action != Intent.ACTION_SEND || intent.type?.startsWith("text/") != true) return
+        vm.receiveShare(intent.getStringExtra(Intent.EXTRA_TEXT))
+    }
 }
 
 @Composable
@@ -87,6 +101,17 @@ private fun App(vm: AppViewModel, reading: ReadingSettings, foldIsVertical: Bool
     val tone by vm.tone.collectAsStateWithLifecycle()
     val page by vm.page.collectAsStateWithLifecycle()
     val discover by vm.discover.collectAsStateWithLifecycle()
+    val shared by vm.shared.collectAsStateWithLifecycle()
+    shared?.let { address ->
+        ShareDialog(
+            address = address,
+            discover = discover,
+            already = (discover as? DiscoverState.Found)?.result?.feed?.feedUrl?.let { u -> feeds.any { it.feedUrl == u } } == true,
+            onSubscribe = { feed -> vm.subscribe(feed, null, false); vm.shareDone() },
+            onRetry = { vm.discover(address) },
+            onClose = vm::shareDone,
+        )
+    }
     val bulk by vm.bulk.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
     val onlySource by vm.onlySource.collectAsStateWithLifecycle()

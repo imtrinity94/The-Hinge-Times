@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">The Hinge Times</string>
+    <string name="share_label">Add to The Hinge Times</string>
 
     <style name="Theme.HingeTimes" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@android:color/white</item>

@@ -229,6 +229,26 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun resetDiscover() { _discover.value = DiscoverState.Idle }
 
+    /** An address shared to the app (from Chrome's Share menu etc.), waiting for the reader to confirm. */
+    private val _shared = MutableStateFlow<String?>(null)
+    val shared: StateFlow<String?> = _shared.asStateFlow()
+
+    /** Takes the first web address in shared text and starts looking for its feed. */
+    fun receiveShare(text: String?) {
+        val address = text?.let { BulkList.addresses(it).firstOrNull() }
+        if (address == null) {
+            if (!text.isNullOrBlank()) _message.value = "No web address in what was shared"
+            return
+        }
+        _shared.value = address
+        discover(address)
+    }
+
+    fun shareDone() {
+        _shared.value = null
+        resetDiscover()
+    }
+
     fun subscribe(feed: Feed, tone: PictureTone?, fullText: Boolean) {
         if (_feeds.value.any { it.feedUrl == feed.feedUrl }) {
             _message.value = "Already subscribed to ${feed.title}"
