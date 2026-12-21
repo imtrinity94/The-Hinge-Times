@@ -8,15 +8,15 @@ import android.net.Uri
 
 /**
  * Lets the Uppermost home screen show the latest edition's headlines, read on the phone without the internet.
- * Read-only: titles, summaries, links, sources and dates of the front edition. Any other app gets nothing.
+ * Read-only: titles, summaries, links, sources, dates and lead pictures of the front edition. Any other app gets nothing.
  */
 class StoriesProvider : ContentProvider() {
     override fun onCreate() = true
 
     override fun query(uri: Uri, projection: Array<out String>?, selection: String?, selectionArgs: Array<out String>?, sortOrder: String?): Cursor? {
         if (callingPackage != LAUNCHER) return null
-        val rows = MatrixCursor(arrayOf("id", "title", "dek", "link", "source", "date"))
-        FeedRepository(context ?: return null).loadArticles().take(60).forEach { rows.addRow(arrayOf<Any>(it.id, it.title, it.dek, it.link, it.source, it.dateMillis)) }
+        val rows = MatrixCursor(arrayOf("id", "title", "dek", "link", "source", "date", "picture"))
+        FeedRepository(context ?: return null).loadArticles().take(60).forEach { rows.addRow(arrayOf<Any>(it.id, it.title, it.dek, it.link, it.source, it.dateMillis, it.blocks.filterIsInstance<Block.Image>().firstOrNull()?.url.orEmpty())) }
         return rows
     }
 

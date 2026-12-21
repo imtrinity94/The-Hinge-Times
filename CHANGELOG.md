@@ -4,7 +4,7 @@ All notable changes to The Hinge Times. Newest first.
 
 ## 0.10.0 — 2026-12-21
 
-- The Uppermost home screen can show the latest edition's headlines, and tapping one opens that story here. It is read on the phone, only by Uppermost, and only titles, summaries, links, sources and dates.
+- The Uppermost home screen can show the latest edition's headlines, and tapping one opens that story here. It is read on the phone, only by Uppermost, and only titles, summaries, links, sources, dates and picture addresses.
 
 ## 0.9.0 — 2026-12-21
 
