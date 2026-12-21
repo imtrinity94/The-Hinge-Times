@@ -60,7 +60,7 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.light(AndroidColor.WHITE, AndroidColor.WHITE),
         )
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null) handleShare(intent)
+        if (savedInstanceState == null) { handleShare(intent); handleStory(intent) }
         val layoutInfo = WindowInfoTracker.getOrCreate(this).windowLayoutInfo(this)
         // A hinge sensor means a foldable, even while it's folded (when no fold is reported).
         val isFoldable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
@@ -84,6 +84,12 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleShare(intent)
+        handleStory(intent)
+    }
+
+    /** A headline tapped on the Uppermost home screen. */
+    private fun handleStory(intent: Intent?) {
+        intent?.getStringExtra("open_story")?.let(vm::openArticle)
     }
 
     /** A page shared from another app: look for its feed and ask before subscribing. */
@@ -140,6 +146,10 @@ private fun App(vm: AppViewModel, reading: ReadingSettings, foldIsVertical: Bool
     fun open(to: String) {
         if (to == "front" || to == "reader") mainScreen = to
         screen = to
+    }
+    // A story asked for from outside, once the edition is loaded. From the front page the reader is already opening.
+    LaunchedEffect(jumpTo, edition) {
+        if (jumpTo != null && screen != "reader" && edition.any { it.id == jumpTo }) open("reader")
     }
     val context = LocalContext.current
     val reduceMotion = remember {

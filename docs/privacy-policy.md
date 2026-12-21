@@ -18,6 +18,8 @@ The app keeps these on your device only:
 
 All of it is deleted when you uninstall the app or clear its storage in Android settings.
 
+If you also use the Uppermost home screen on the same phone, it can read the headlines of your latest edition (title, summary, link, source and date) to show them there. No other app can.
+
 ## Connections the app makes
 
 To print your paper, the app connects directly to:

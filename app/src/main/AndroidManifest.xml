@@ -27,5 +27,11 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
+
+        <!-- Headlines for the Uppermost home screen. The provider itself refuses every other app. -->
+        <provider
+            android:name=".data.StoriesProvider"
+            android:authorities="com.imtrinity94.hingetimes.stories"
+            android:exported="true" />
     </application>
 </manifest>
