@@ -28,7 +28,7 @@
             </intent-filter>
         </activity>
 
-        <!-- Headlines for the Uppermost home screen. The provider itself refuses every other app. -->
+        <!-- Headlines for the Uppermost and Pitch home screens. The provider itself refuses every other app. -->
         <provider
             android:name=".data.StoriesProvider"
             android:authorities="com.imtrinity94.hingetimes.stories"
