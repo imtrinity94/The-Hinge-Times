@@ -2,6 +2,10 @@
 
 All notable changes to The Hinge Times. Newest first.
 
+## 0.10.1 — 2026-12-22
+
+- The home screens that show the headlines now also learn how your paper is set: paper, typeface, text size and picture tone, including a source's own picture setting. So the headlines can look the same there as here.
+
 ## 0.10.0 — 2026-12-22
 
 - The Uppermost and Pitch home screens can show the latest edition's headlines, and tapping one opens that story here. It is read on the phone, only by those two, and only titles, summaries, links, sources, dates and picture addresses.
