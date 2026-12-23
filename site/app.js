@@ -315,7 +315,7 @@
   setTheme(document.documentElement.getAttribute("data-theme") || "paper", false);
 
   // Both halves of the phone are the same size, so the closed phone is exactly half of the open one.
-  var SIZE = { unfolded: [640, 640], folded: [320, 640] };
+  var SIZE = { unfolded: [592, 640], folded: [296, 640] };
   function scaleFor(k) { return Math.min(1, stage.clientWidth / SIZE[k][0]); }
   function fit() {
     var k = folded() ? "folded" : "unfolded";
@@ -347,6 +347,24 @@
     return el;
   }
 
+  // The metal edge of one half: strips standing around its outline, so the phone has real thickness.
+  // Drawn for the right half; the left half is its mirror image.
+  var THICK = 14, CORNER = 30;
+  function addEdge(parent, mirror) {
+    var w = SIZE.folded[0], h = SIZE.folded[1], pts = [[0, 0]], a;
+    for (a = -90; a <= 0; a += 15) pts.push([w - CORNER + CORNER * Math.cos(a * Math.PI / 180), CORNER + CORNER * Math.sin(a * Math.PI / 180)]);
+    for (a = 0; a <= 90; a += 15) pts.push([w - CORNER + CORNER * Math.cos(a * Math.PI / 180), h - CORNER + CORNER * Math.sin(a * Math.PI / 180)]);
+    pts.push([0, h], [0, 0]);
+    for (var n = 1; n < pts.length; n++) {
+      var x1 = pts[n - 1][0], y1 = pts[n - 1][1], x2 = pts[n][0], y2 = pts[n][1];
+      if (mirror) { x1 = w - x1; x2 = w - x2; }
+      var el = document.createElement("div"); el.className = "rig-edge";
+      el.style.width = (Math.hypot(x2 - x1, y2 - y1) + 0.5) + "px";
+      el.style.transform = "translate3d(" + x1 + "px," + y1 + "px,0) rotateZ(" + Math.atan2(y2 - y1, x2 - x1) + "rad) rotateX(-90deg)";
+      parent.appendChild(el);
+    }
+  }
+
   function animateFold(closing, change) {
     var closedScroll, openScroll, cover, open;
     function grab() {
@@ -362,7 +380,10 @@
     var left = rigPart("rig-half rig-left", open.cloneNode(true));
     var back = rigPart("rig-half rig-cover", cover);
     swing.appendChild(left); swing.appendChild(back);
-    body.appendChild(right); body.appendChild(swing);
+    var side = document.createElement("div"); side.className = "rig-side";
+    side.appendChild(right);
+    addEdge(side, false); addEdge(swing, true);
+    body.appendChild(side); body.appendChild(swing);
     var shadow = document.createElement("div"); shadow.className = "rig-shadow";
     rig.appendChild(shadow); rig.appendChild(body); stage.appendChild(rig);
     [[right, openScroll], [left, openScroll], [back, closedScroll]].forEach(function (x) { x[0].querySelector(".front").scrollTop = x[1]; });
@@ -374,9 +395,8 @@
     function draw(c) {                     // c: 0 is fully open, 1 is fully closed
       var s = sOpen + (sClosed - sOpen) * c;
       var tilt = Math.sin(c * Math.PI);    // most shade when the moving half stands upright
-      body.style.transform = "scale3d(" + s + "," + s + "," + s + ") translateX(" + (-SIZE.folded[0] / 2 * c) + "px)";
+      body.style.transform = "scale3d(" + s + "," + s + "," + s + ") translate3d(" + (-SIZE.folded[0] / 2 * c) + "px,0," + (-THICK * c) + "px)";
       swing.style.transform = "rotateY(" + (180 * c) + "deg)";
-      right.style.transform = "translateZ(" + (-c) + "px)";
       left.style.setProperty("--shade", 0.38 * tilt);
       back.style.setProperty("--shade", 0.3 * tilt);
       right.style.setProperty("--shade", 0.32 * c);
