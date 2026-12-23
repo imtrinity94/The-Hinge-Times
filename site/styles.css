@@ -17,7 +17,7 @@ html[data-theme="night"] {
   --sheet: #24221E; --frame: #000000; --bar: rgba(21,20,18,.94); --ink-hover: #D2CBBB; --tint: rgba(232,226,212,.08);
 }
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; overflow-x: hidden; }   /* the swinging half of the demo phone must not make a narrow page scroll sideways */
 body { margin: 0; transition: background .3s, color .3s; background: var(--paper); color: var(--ink); font-family: var(--serif); font-size: 18px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
 a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 img { display: block; }
@@ -50,11 +50,28 @@ h1 { font-size: clamp(36px, 4.6vw, 58px); line-height: 1.08; margin: 0 0 20px; f
 /* Demo */
 .hero-demo { display: flex; flex-direction: column; align-items: center; min-width: 0; width: 100%; }
 .stage { width: 100%; position: relative; }
-.device { position: absolute; left: 50%; top: 0; background: var(--frame); border-radius: 34px; padding: 14px; box-shadow: 0 30px 60px -30px rgba(0,0,0,.55), 0 0 0 1px var(--rule); transform-origin: top center; transition: width .55s ease, height .55s ease; }
-.device.unfolded { width: 628px; height: 600px; }
-.device.folded { width: 300px; height: 640px; border-radius: 40px; }
+.device { position: absolute; left: 50%; top: 0; background: var(--frame); border-radius: 34px; padding: 14px; box-shadow: 0 30px 60px -30px rgba(0,0,0,.55), 0 0 0 1px var(--rule); transform-origin: top center; }
+.device.unfolded { width: 640px; height: 640px; }
+.device.folded { width: 320px; height: 640px; border-radius: 12px 34px 34px 12px; }
 .screen { position: relative; width: 100%; height: 100%; border-radius: 22px; overflow: hidden; display: flex; flex-direction: column; background: var(--pg); color: var(--tx); transition: background .3s, color .3s; }
-.device.folded .screen { border-radius: 28px; }
+.device.folded .screen { border-radius: 8px 22px 22px 8px; }
+
+/* The 3D stand-in shown while the phone folds or unfolds (see animateFold in app.js) */
+.rig { position: absolute; inset: 0; perspective: 1900px; perspective-origin: 50% 45%; pointer-events: none; }
+.rig-body { position: absolute; left: 50%; top: 0; width: 0; height: 640px; transform-origin: 0 0; transform-style: preserve-3d; }
+.rig-half { position: absolute; top: 0; left: 0; width: 320px; height: 640px; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.rig-swing { position: absolute; top: 0; left: -320px; width: 320px; height: 640px; transform-origin: 100% 50%; transform-style: preserve-3d; }
+/* Each half shows its side of the open phone. overflow, not clip-path: Chrome drops strips of a
+   clip-path layer while it turns in 3D. */
+.rig-left, .rig-right { overflow: hidden; }
+.rig-left { border-radius: 34px 0 0 34px; }
+.rig-right { border-radius: 0 34px 34px 0; }
+.rig-right .device { margin-left: -320px; }
+.rig-half, .rig-swing { will-change: transform; }
+.rig-cover { transform: rotateY(180deg); }
+.rig .device { box-shadow: 0 0 0 1px var(--rule); }
+.rig-shadow { position: absolute; left: 50%; top: 0; border-radius: 34px; box-shadow: 0 30px 60px -30px rgba(0,0,0,.55); }
+.rig-shade { position: absolute; inset: 0; background: #000; opacity: var(--shade, 0); }
 .theme-paper { --pg: #FFFFFF; --tx: #141414; --sf: #5E5E5E; --rl: #D4D4D4; --pic: #8C8C8C; }
 .theme-sepia { --pg: #F4ECD8; --tx: #2E2A24; --sf: #6B6255; --rl: #C9BEA6; --pic: #8A7F6C; }
 .theme-night { --pg: #151412; --tx: #E8E2D4; --sf: #9A9285; --rl: #3A3731; --pic: #7D776B; }
@@ -270,7 +287,7 @@ dd { margin: 0; color: var(--body); }
   html { scroll-behavior: auto; }
   .anim *, .card.inview .anim * { animation: none !important; }
   .a-star .on, .a-share .sub, .a-front .cols span, .a-bulk .list span, .a-themes .p { opacity: 1; }
-  .leaf, .device { transition: none !important; }
+  .leaf { transition: none !important; }
 }
 
 /* Paper switch in the header */

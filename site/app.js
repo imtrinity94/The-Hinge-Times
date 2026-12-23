@@ -314,25 +314,117 @@
   });
   setTheme(document.documentElement.getAttribute("data-theme") || "paper", false);
 
-  var SIZE = { unfolded: [628, 600], folded: [300, 640] };
+  // Both halves of the phone are the same size, so the closed phone is exactly half of the open one.
+  var SIZE = { unfolded: [640, 640], folded: [320, 640] };
+  function scaleFor(k) { return Math.min(1, stage.clientWidth / SIZE[k][0]); }
   function fit() {
     var k = folded() ? "folded" : "unfolded";
-    var w = SIZE[k][0], h = SIZE[k][1];
-    var avail = stage.clientWidth;
-    var s = Math.min(1, avail / w);
+    var s = scaleFor(k);
     device.style.transform = "translateX(-50%) scale(" + s + ")";
-    stage.style.height = Math.round(h * s) + "px";
+    stage.style.height = Math.round(SIZE[k][1] * s) + "px";
   }
+
+  /* ---------- Folding and unfolding ----------
+     The phone is swapped for a 3D stand-in made of copies: the right half lies still, and the left
+     half swings on the hinge with the cover screen on its back. The real phone returns at the end. */
+  var FOLD_MS = 1200;
+  var endFold = null;      // finishes a running fold at once
+
+  function copyOfDevice() {
+    var c = device.cloneNode(true);
+    c.removeAttribute("id"); c.removeAttribute("aria-label");
+    c.querySelectorAll("[id]").forEach(function (el) { if (!el.closest("svg")) el.removeAttribute("id"); });
+    c.querySelectorAll("[tabindex]").forEach(function (el) { el.removeAttribute("tabindex"); });
+    c.style.transform = "none"; c.style.left = "0";
+    var shade = document.createElement("div"); shade.className = "rig-shade";
+    c.querySelector(".screen").appendChild(shade);
+    return c;
+  }
+  function rigPart(cls, copy) {
+    var el = document.createElement("div");
+    el.className = cls;
+    el.appendChild(copy);
+    return el;
+  }
+
+  function animateFold(closing, change) {
+    var closedScroll, openScroll, cover, open;
+    function grab() {
+      if (folded()) { cover = copyOfDevice(); closedScroll = front.scrollTop; }
+      else { open = copyOfDevice(); openScroll = front.scrollTop; }
+    }
+    grab(); change(); grab();
+
+    var rig = document.createElement("div"); rig.className = "rig"; rig.setAttribute("aria-hidden", "true");
+    var body = document.createElement("div"); body.className = "rig-body";
+    var right = rigPart("rig-half rig-right", open);
+    var swing = document.createElement("div"); swing.className = "rig-swing";
+    var left = rigPart("rig-half rig-left", open.cloneNode(true));
+    var back = rigPart("rig-half rig-cover", cover);
+    swing.appendChild(left); swing.appendChild(back);
+    body.appendChild(right); body.appendChild(swing);
+    var shadow = document.createElement("div"); shadow.className = "rig-shadow";
+    rig.appendChild(shadow); rig.appendChild(body); stage.appendChild(rig);
+    [[right, openScroll], [left, openScroll], [back, closedScroll]].forEach(function (x) { x[0].querySelector(".front").scrollTop = x[1]; });
+    device.style.visibility = "hidden";
+
+    var sOpen = scaleFor("unfolded"), sClosed = scaleFor("folded");
+    var HEADER = 80, top0 = stage.getBoundingClientRect().top;
+    var follow = !closing && top0 < HEADER && HEADER + SIZE.unfolded[1] * sOpen + 60 < window.innerHeight;
+    function draw(c) {                     // c: 0 is fully open, 1 is fully closed
+      var s = sOpen + (sClosed - sOpen) * c;
+      var tilt = Math.sin(c * Math.PI);    // most shade when the moving half stands upright
+      body.style.transform = "scale3d(" + s + "," + s + "," + s + ") translateX(" + (-SIZE.folded[0] / 2 * c) + "px)";
+      swing.style.transform = "rotateY(" + (180 * c) + "deg)";
+      right.style.transform = "translateZ(" + (-c) + "px)";
+      left.style.setProperty("--shade", 0.38 * tilt);
+      back.style.setProperty("--shade", 0.3 * tilt);
+      right.style.setProperty("--shade", 0.32 * c);
+      // The shadow is one piece under both halves, as wide as the phone looks at this moment
+      var half = SIZE.folded[0] * s, reach = Math.max(0, Math.cos(c * Math.PI)) * half;
+      shadow.style.width = (half + reach) + "px";
+      shadow.style.height = SIZE.folded[1] * s + "px";
+      shadow.style.transform = "translateX(" + (-half / 2 * c - reach) + "px)";
+      stage.style.height = Math.round(SIZE.folded[1] * s) + "px";
+      // If the top of the phone is hidden, glide up as it opens, so the unfolding stays in view
+      if (follow) window.scrollBy({ top: stage.getBoundingClientRect().top - (HEADER + (top0 - HEADER) * c), behavior: "instant" });
+    }
+
+    var t0 = null, frame;
+    function step(t) {
+      if (t0 === null) t0 = t;
+      var k = Math.min(1, (t - t0) / FOLD_MS);
+      var e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+      draw(closing ? e : 1 - e);
+      if (k < 1) frame = requestAnimationFrame(step); else endFold();
+    }
+    endFold = function () {
+      cancelAnimationFrame(frame);
+      endFold = null;
+      rig.remove();
+      device.style.visibility = "";
+      fit();
+    };
+    draw(closing ? 0 : 1);
+    frame = requestAnimationFrame(step);
+  }
+
+  // Any click, or a resize, finishes the fold first so the copies never show an old setting.
+  document.addEventListener("click", function () { if (endFold) endFold(); }, true);
+  window.addEventListener("resize", function () { if (endFold) endFold(); });
+
   var foldBtn = document.getElementById("foldBtn");
   foldBtn.addEventListener("click", function () {
     var nowFolded = !folded();
-    device.classList.toggle("folded", nowFolded);
-    device.classList.toggle("unfolded", !nowFolded);
+    function change() {
+      device.classList.toggle("folded", nowFolded);
+      device.classList.toggle("unfolded", !nowFolded);
+      if (!nowFolded && i % 2) i -= 1;     // a spread always starts on an even page
+      if (mode === "front") buildFront(); else render();
+    }
     foldBtn.textContent = nowFolded ? "Unfold the phone" : "Fold the phone";
     foldBtn.setAttribute("aria-pressed", nowFolded ? "true" : "false");
-    if (!nowFolded && i % 2) i -= 1;     // a spread always starts on an even page
-    fit();
-    if (mode === "front") buildFront(); else render();
+    if (reduce) { change(); fit(); } else animateFold(nowFolded, change);
   });
   window.addEventListener("resize", fit);
 
