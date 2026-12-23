@@ -39,9 +39,11 @@ import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.setFrom
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
@@ -69,10 +71,11 @@ fun BookView(
     page: Int,
     onPageChange: (Int) -> Unit,
     reduceMotion: Boolean,
-    onLongPress: (Int) -> Unit,
+    /** A long press on page [Int] at a point in that page's coordinates. */
+    onLongPress: (Int, Offset) -> Unit,
     modifier: Modifier = Modifier,
     paper: Color = Color.White,
-    /** A tap on page [Int] at a point in that page's coordinates. Return true if it hit a link or picture. */
+    /** A tap on page [Int] at a point in that page's coordinates. Return true if it was used (the star), so the page does not turn. */
     onTap: (Int, Offset) -> Boolean = { _, _ -> false },
     content: @Composable (Int) -> Unit,
 ) {
@@ -91,6 +94,8 @@ fun BookView(
         // Read through this inside gestures, so a re-paginated edition never leaves a gesture with a stale page count.
         val lastPosState = rememberUpdatedState(lastPos)
         val onTapState = rememberUpdatedState(onTap)
+        val onLongPressState = rememberUpdatedState(onLongPress)
+        val haptics = LocalHapticFeedback.current
 
         var localPos by remember { mutableIntStateOf(requested) }
         var turn by remember { mutableStateOf<Turn?>(null) }
@@ -205,19 +210,19 @@ fun BookView(
                             r
                         }
                         val cy = if (down.position.y > h / 2f) h else 0f
+                        val onRight = spread && down.position.x >= hinge
+                        val idx = if (onRight) localPos + 1 else localPos
+                        val local = Offset(down.position.x - (if (onRight) hinge else 0f), down.position.y)
                         when (outcome) {
                             null -> {
-                                val idx = if (spread && down.position.x >= hinge) localPos + 1 else localPos
-                                onLongPress(idx)
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                onLongPressState.value(idx, local)
                                 do {
                                     val ev = awaitPointerEvent()
                                     ev.changes.forEach { it.consume() }
                                 } while (ev.changes.any { it.pressed })
                             }
                             1 -> {
-                                val onRight = spread && down.position.x >= hinge
-                                val idx = if (onRight) localPos + 1 else localPos
-                                val local = Offset(down.position.x - (if (onRight) hinge else 0f), down.position.y)
                                 if (!onTapState.value(idx, local)) {
                                     val forward = if (spread) down.position.x >= hinge else down.position.x >= w / 2f
                                     turnBy(forward, cy)

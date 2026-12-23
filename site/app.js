@@ -97,7 +97,7 @@
     { story: 1, html: strip("The Margin", "21 Dec 2026") +
       '<p>Pictures deserve the same respect. A phone screenshot is tall; squeezing it into a wide box cuts off exactly the part the writer wanted you to see.</p>' +
       '<figure style="width:46%;margin:6px auto 0">' + PIC.phone + '</figure><p class="cap" style="text-align:center">A tall screenshot keeps its shape on the page.</p>' +
-      '<p>Tap any picture to see it full screen, in its own colours.</p>' },
+      '<p>Long-press any picture to see it full screen, in its own colours.</p>' },
     { story: 2, html: strip("Pocket Press", "20 Dec 2026") +
       '<h4>Why the hinge makes a good spine</h4>' +
       '<figure>' + PIC.press + '</figure><p class="cap">Two pages, one fold: the oldest reading layout there is.</p>' +

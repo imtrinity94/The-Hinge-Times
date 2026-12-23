@@ -227,7 +227,19 @@ private fun Edition(
                 page = page.coerceIn(0, count - 1),
                 onPageChange = onPageChange,
                 reduceMotion = reduceMotion,
-                onLongPress = { idx -> list.getOrNull(idx)?.let { openLink(it.article.link) } },
+                // Pictures and links open on a long press, so a plain tap anywhere always turns the page.
+                onLongPress = { idx, at ->
+                    list.getOrNull(idx)?.let { spec ->
+                        when (val target = hitTest(spec, metrics, at.x, at.y)) {
+                            is PageTarget.Link -> openLink(target.url)
+                            is PageTarget.Picture -> {
+                                val pictures = spec.article.blocks.filterIsInstance<Block.Image>()
+                                viewer = pictures to pictures.indexOfFirst { it.url == target.url }.coerceAtLeast(0)
+                            }
+                            null -> openLink(spec.article.link)
+                        }
+                    }
+                },
                 modifier = Modifier.fillMaxSize(),
                 paper = pal.paper,
                 onTap = { idx, at ->
@@ -239,15 +251,7 @@ private fun Edition(
                         onToggleStar(spec.article)
                         true
                     } else {
-                        when (val target = spec?.let { hitTest(it, metrics, at.x, at.y) }) {
-                            is PageTarget.Link -> { openLink(target.url); true }
-                            is PageTarget.Picture -> {
-                                val pictures = spec.article.blocks.filterIsInstance<Block.Image>()
-                                viewer = pictures to pictures.indexOfFirst { it.url == target.url }.coerceAtLeast(0)
-                                true
-                            }
-                            null -> false
-                        }
+                        false
                     }
                 },
             ) { idx ->

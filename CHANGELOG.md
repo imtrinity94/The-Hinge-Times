@@ -2,6 +2,11 @@
 
 All notable changes to The Hinge Times. Newest first.
 
+## 0.11.0 — 2026-12-23
+
+- A tap anywhere on a page now turns it, even on a picture or a link. To open a picture full screen, or to follow an underlined link, long-press it. A long press anywhere else still opens the story on its website.
+- The phone gives a short vibration when a long press is recognised (if touch vibration is on).
+
 ## 0.10.1 — 2026-12-22
 
 - The home screens that show the headlines now also learn how your paper is set: paper, typeface, text size and picture tone, including a source's own picture setting. So the headlines can look the same there as here.

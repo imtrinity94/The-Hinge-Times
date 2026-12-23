@@ -18,10 +18,10 @@ Unfold the phone and the edition opens as a two-page spread, with the hinge as t
 - **Formatting kept.** Bold, italic, inline code, headings, lists, quotes and code blocks print as on the site, and bold-only paragraphs that blogs use as section titles become headings. Excerpt-only feeds can be read in full from the website, if you turn that on for the source.
 - **Your way to read.** Paper, Sepia or Night; text size from 85% to 135%; Times, PT Serif, Crimson or PT Sans.
 - **A real front page.** Masthead, date, a lead story, columns and In brief, scrolling like a broadsheet; tap a story to open the paper there.
-- **Pictures whole.** Never cropped; tap one to view it full screen with zoom.
+- **Pictures whole.** Never cropped; long-press one to view it full screen with zoom.
 - **Built for the fold.** Two pages when unfolded, one page when folded, and your place is kept as you switch.
 - **A real page turn.** Tap to turn, or drag a corner to curl the sheet over.
-- **Open the original.** Long-press any page to open the story in your browser.
+- **Open the original.** Long-press the text of any page to open the story in your browser.
 - **Star stories.** Tap ☆ on a page to keep the story; they stay after they leave the feed.
 - **Add sources in bulk.** Paste a list of addresses or import an OPML file.
 - **Screen stays on while reading**, so a tap never wakes the screen and turns a page by mistake.
@@ -51,7 +51,7 @@ The paper keeps the everyday things to a plain tap, and puts the extras behind a
 
 | Do this | What happens |
 |---|---|
-| Tap the right half (or the right-hand page when unfolded) | Next page |
+| Tap the right half (or the right-hand page when unfolded), even on a picture or link | Next page |
 | Tap the left half (or the left-hand page) | Previous page |
 | Drag from a page edge | The corner curls over with your finger; let go past halfway to turn, or before to drop it back |
 | Tap near the top or the bottom | The page turns from that corner |
@@ -60,9 +60,9 @@ The paper keeps the everyday things to a plain tap, and puts the extras behind a
 
 | Do this | What happens |
 |---|---|
-| **Long-press** anywhere on a page | Opens that story on its website, in your browser |
-| Tap a link in the text (underlined) | Opens the link in your browser |
-| Tap a picture | Opens it full screen on black: swipe or use ‹ › for the story's other pictures, pinch or double-tap to zoom, + and − buttons, Back or ✕ to close |
+| **Long-press** a page | Opens that story on its website, in your browser |
+| **Long-press** a link in the text (underlined) | Opens the link in your browser |
+| **Long-press** a picture | Opens it full screen on black: swipe or use ‹ › for the story's other pictures, pinch or double-tap to zoom, + and − buttons, Back or ✕ to close |
 | Tap the ☆ at the top right of a page | Stars the story (★); tap again to unstar |
 
 **Finding your way**

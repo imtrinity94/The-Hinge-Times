@@ -40,7 +40,7 @@ PRIVATE BY DESIGN
 • No account, no ads, no tracking.
 • Your sources and settings stay on your phone.
 
-Long-press any page to open the original story on its website.
+A tap always turns the page. Long-press a picture to see it full screen, a link to follow it, or anywhere else on the page to open the original story on its website.
 
 ## Release notes for the first release (max 500 characters)
 
