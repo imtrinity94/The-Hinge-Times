@@ -53,9 +53,7 @@ h1 { font-size: clamp(36px, 4.6vw, 58px); line-height: 1.08; margin: 0 0 20px; f
 .device { position: absolute; left: 50%; top: 0; background: var(--frame); border-radius: 34px; padding: 14px; box-shadow: 0 30px 60px -30px rgba(0,0,0,.55), 0 0 0 1px var(--rule); transform-origin: top center; transition: width .55s ease, height .55s ease; }
 .device.unfolded { width: 628px; height: 600px; }
 .device.folded { width: 300px; height: 640px; border-radius: 40px; }
-.hinge { position: absolute; top: 14px; bottom: 14px; left: 50%; width: 2px; margin-left: -1px; background: linear-gradient(to right, rgba(0,0,0,.18), rgba(255,255,255,.05), rgba(0,0,0,.18)); pointer-events: none; transition: opacity .3s; }
-.device.folded .hinge { opacity: 0; }
-.screen { position: relative; width: 100%; height: 100%; border-radius: 22px; overflow: hidden; display: flex; flex-direction: column; background: var(--pg); color: var(--tx); transition: background .3s, color .3s; }
+.device.folded .screen { position: relative; width: 100%; height: 100%; border-radius: 22px; overflow: hidden; display: flex; flex-direction: column; background: var(--pg); color: var(--tx); transition: background .3s, color .3s; }
 .device.folded .screen { border-radius: 28px; }
 .theme-paper { --pg: #FFFFFF; --tx: #141414; --sf: #5E5E5E; --rl: #D4D4D4; --pic: #8C8C8C; }
 .theme-sepia { --pg: #F4ECD8; --tx: #2E2A24; --sf: #6B6255; --rl: #C9BEA6; --pic: #8A7F6C; }
@@ -75,8 +73,6 @@ h1 { font-size: clamp(36px, 4.6vw, 58px); line-height: 1.08; margin: 0 0 20px; f
 .page.left { left: 0; }
 .page.right { left: 50%; }
 .device.folded .page { width: 100%; left: 0; }
-.page.left::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; width: 18px; background: linear-gradient(to left, rgba(0,0,0,.07), transparent); pointer-events: none; }
-.page.right::before { content: ""; position: absolute; top: 0; left: 0; bottom: 0; width: 18px; background: linear-gradient(to right, rgba(0,0,0,.07), transparent); pointer-events: none; }
 .device.folded .page::before, .device.folded .page::after { display: none; }
 
 .leaf { position: absolute; top: 0; bottom: 0; width: 50%; transform-style: preserve-3d; transition: transform .62s cubic-bezier(.45,.05,.3,1); z-index: 3; }
