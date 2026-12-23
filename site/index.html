@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Hinge Times: your blogs, printed as a newspaper for foldable phones</title>
+<meta name="description" content="The Hinge Times is a free Android feed reader that prints your blogs and news sites as a calm black-and-white newspaper. Two pages when your foldable is open, one when it's closed, with real page turns.">
+<meta property="og:title" content="The Hinge Times">
+<meta property="og:description" content="Your blogs, printed as a newspaper. Made for foldable phones.">
+<meta property="og:image" content="/img/og.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#F4ECD8">
+<link rel="icon" href="/img/icon.png">
+<link rel="preload" href="/fonts/tinos_regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/unifraktur.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="#top" aria-label="The Hinge Times, top of page">
+      <img src="/img/icon.png" alt="" width="32" height="32">
+      <span class="blackletter">The Hinge Times</span>
+    </a>
+    <nav aria-label="Sections">
+      <a href="#features">Features</a>
+      <a href="#reading">How to read</a>
+      <a href="#get" class="nav-get">Get the app</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+<section class="hero wrap">
+  <div class="hero-copy">
+    <p class="kicker">Vol. I · Free for Android · <span data-version>Latest release</span></p>
+    <h1>Your blogs and news sites, printed as a newspaper.</h1>
+    <p class="lede">The Hinge Times is a feed reader made for foldable phones. Open your phone and the stories from the sites you follow come as a two-page spread, with the hinge as the spine. Close it and the same edition carries on, one page at a time, on the cover screen.</p>
+    <div class="cta">
+      <a class="btn btn-ink" href="https://github.com/imtrinity94/The-Hinge-Times/releases/latest">Download the APK</a>
+      <a class="btn" href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/imtrinity94/The-Hinge-Times">Add to Obtainium</a>
+    </div>
+    <p class="small">Android 8 or later. No account, no ads, no tracking.</p>
+  </div>
+
+  <div class="hero-demo">
+    <div class="stage" id="stage">
+      <div class="device unfolded" id="device" aria-label="Working demo of The Hinge Times on a foldable phone">
+        <div class="screen theme-paper" id="screen">
+          <div class="app-bar">
+            <span class="app-date">Wed 23 Dec</span>
+            <span class="app-mast blackletter">The Hinge Times</span>
+            <span class="app-actions"><span>Update</span><span>Sources</span><span>Aa</span></span>
+          </div>
+          <div class="view" id="view">
+            <div class="book" id="book" aria-live="polite"></div>
+            <div class="front" id="front" hidden></div>
+          </div>
+        </div>
+        <div class="hinge" aria-hidden="true"></div>
+      </div>
+    </div>
+    <div class="controls" role="group" aria-label="Demo controls">
+      <button class="chip" id="foldBtn" aria-pressed="false">Fold the phone</button>
+      <span class="seg" role="group" aria-label="Screen">
+        <button class="chip" data-mode="pages" aria-pressed="true">Pages</button>
+        <button class="chip" data-mode="front" aria-pressed="false">Front page</button>
+      </span>
+      <span class="seg" role="group" aria-label="Paper">
+        <button class="chip" data-theme="paper" aria-pressed="true">Paper</button>
+        <button class="chip" data-theme="sepia" aria-pressed="false">Sepia</button>
+        <button class="chip" data-theme="night" aria-pressed="false">Night</button>
+      </span>
+    </div>
+    <p class="hint" id="hint">Tap the right page to turn it, or drag it by the edge. Tap the left page to go back.</p>
+  </div>
+</section>
+
+<section class="band" id="features">
+  <div class="wrap">
+    <h2 class="section-title"><span>What the paper does</span></h2>
+    <div class="grid">
+
+      <article class="card">
+        <div class="anim a-curl" aria-hidden="true"><div class="sheet"><i></i><i></i><i></i><i></i></div><div class="leaf"></div></div>
+        <h3>Turns like paper</h3>
+        <p>Tap a page, or drag it by the corner, and it curls over with your finger. Let go early and it drops back.</p>
+      </article>
+
+      <article class="card">
+        <div class="anim a-open" aria-hidden="true"><div class="ph"><div class="half l"><i></i><i></i><i></i></div><div class="half r"><i></i><i></i><i></i></div></div></div>
+        <h3>Two pages when it's open</h3>
+        <p>Unfolded, the paper opens as a spread with the hinge as the spine. Folded, the same edition carries on one page at a time, at the same place.</p>
+      </article>
+
+      <article class="card">
+        <div class="anim a-front" aria-hidden="true"><div class="broad"><b></b><div class="cols"><span></span><span></span><span></span></div></div></div>
+        <h3>A front page every edition</h3>
+        <p>The day's stories are set as a broadsheet with a lead, columns and In brief. Tap a story and the paper opens at it.</p>
+      </article>
+
+      <article class="card">
+        <div class="anim a-fit" aria-hidden="true"><div class="frame"><svg viewBox="0 0 60 90"><rect x="2" y="2" width="56" height="86" rx="6" fill="none" stroke="currentColor" stroke-width="2"/><rect x="9" y="14" width="42" height="8" fill="currentColor" opacity=".35"/><rect x="9" y="28" width="42" height="4" fill="currentColor" opacity=".25"/><rect x="9" y="36" width="30" height="4" fill="currentColor" opacity=".25"/><rect x="9" y="70" width="42" height="10" rx="5" fill="currentColor" opacity=".35"/></svg></div></div>
+        <h3>Pictures shown whole</h3>
+        <p>A tall phone screenshot gets a tall space; a wide diagram gets a wide one. Nothing is cropped, even when the site's own page crops it.</p>
+      </article>
+
+      <article class="card">
+        <div class="anim a-viewer" aria-hidden="true"><div class="dark"><span class="ar l">‹</span><div class="pic"></div><span class="ar r">›</span></div></div>
+        <h3>Tap a picture to look closer</h3>
+        <p>Full screen on black, in its own colours. Swipe between a story's pictures, pinch or double-tap to zoom.</p>
+      </article>
+
+      <article class="card">
+        <div class="anim a-star" aria-hidden="true"><span class="s">☆</span><span class="s on">★</span></div>
+        <h3>Star what you want to keep</h3>
+        <p>Tap the ☆ at the top of a page. Starred stories are kept whole, even after they drop out of the feed.</p>
+      </article>
+
+      <article class="card">
+        <div class="anim a-share" aria-hidden="true"><div class="sheetup"><span class="app"></span><span class="app hit"></span><span class="app"></span><span class="app"></span></div><div class="sub">Subscribe</div></div>
+        <h3>Share a site to add it</h3>
+        <p>In Chrome, tap Share and pick The Hinge Times. It finds the site's feed and asks before adding it.</p>
+      </article>
+
+      <article class="card">
+        <div class="anim a-bulk" aria-hidden="true"><div class="list"><span></span><span></span><span></span><span></span></div></div>
+        <h3>Add many at once</h3>
+        <p>Paste a list of addresses (any text around them is ignored), or import an OPML file from another reader.</p>
+      </article>
+
+      <article class="card">
+        <div class="anim a-themes" aria-hidden="true"><span class="sw p">Aa</span><span class="sw s">Aa</span><span class="sw n">Aa</span></div>
+        <h3>Paper, Sepia or Night</h3>
+        <p>White paper, warm newsprint or a dark page for late reading. The phone's bars follow the paper.</p>
+      </article>
+
+      <article class="card">
+        <div class="anim a-type" aria-hidden="true"><span>Aa</span></div>
+        <h3>Your typeface, your size</h3>
+        <p>Four reading typefaces and a text size that suits you, with a live preview before you go back to the paper.</p>
+      </article>
+
+      <article class="card">
+        <div class="anim a-press" aria-hidden="true"><div class="pg"><i></i><i></i><i></i></div><span class="ring"></span></div>
+        <h3>Long-press for the original</h3>
+        <p>Everyday reading is a plain tap. Long-press a page to open that story on its own website; tap an underlined link to follow it.</p>
+      </article>
+
+      <article class="card">
+        <div class="anim a-awake" aria-hidden="true"><div class="ph2"><i></i><i></i><i></i></div><svg class="clock" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="none" stroke="currentColor" stroke-width="2" opacity=".25"/><circle class="arc" cx="20" cy="20" r="16" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="100.5" stroke-dashoffset="0" transform="rotate(-90 20 20)"/></svg></div>
+        <h3>The screen stays on</h3>
+        <p>While the paper is open the screen won't dim, so a tap never just wakes it. After 10 minutes untouched, your phone's own timeout returns.</p>
+      </article>
+
+      <article class="card">
+        <div class="anim a-tones" aria-hidden="true"><div class="row"><span class="t soft"></span><em>Soft grey</em></div><div class="row"><span class="t bw"></span><em>Black &amp; white</em></div><div class="row"><span class="t orig"></span><em>Original</em></div></div>
+        <h3>Each source, its own way</h3>
+        <p>Pick soft grey, black and white, original or no pictures per source, and fetch full articles only where a feed sends summaries.</p>
+      </article>
+
+      <article class="card">
+        <div class="anim a-home" aria-hidden="true"><div class="home"><span></span><span></span><span></span></div></div>
+        <h3>Headlines on your home screen</h3>
+        <p>With the Uppermost or Pitch launcher, the latest edition's headlines sit on your home screen. Tap one to open it in the paper.</p>
+      </article>
+
+      <article class="card">
+        <div class="anim a-private" aria-hidden="true"><svg viewBox="0 0 40 46"><path d="M20 3 L36 9 V22 C36 33 29 40 20 43 C11 40 4 33 4 22 V9 Z" fill="none" stroke="currentColor" stroke-width="2"/><path class="tick" d="M13 23 L18 28 L28 17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <h3>Nothing about you leaves the phone</h3>
+        <p>No account, no ads, no analytics. The app talks only to the sites you follow and the servers holding their pictures.</p>
+      </article>
+
+    </div>
+  </div>
+</section>
+
+<section class="wrap reading" id="reading">
+  <h2 class="section-title"><span>How to read the paper</span></h2>
+  <div class="read-grid">
+    <div>
+      <h3>Turning pages</h3>
+      <dl>
+        <dt>Tap the right half</dt><dd>Next page</dd>
+        <dt>Tap the left half</dt><dd>Previous page</dd>
+        <dt>Drag from an edge</dt><dd>The corner curls with your finger; let go past halfway to turn</dd>
+        <dt>Tap near the top or bottom</dt><dd>The page turns from that corner</dd>
+      </dl>
+    </div>
+    <div>
+      <h3>Going further</h3>
+      <dl>
+        <dt>Long-press a page</dt><dd>Opens the story on its website</dd>
+        <dt>Tap an underlined link</dt><dd>Opens the link in your browser</dd>
+        <dt>Tap a picture</dt><dd>Full screen, swipe and zoom</dd>
+        <dt>Tap ☆ on a page</dt><dd>Stars the story</dd>
+      </dl>
+    </div>
+    <div>
+      <h3>Finding your way</h3>
+      <dl>
+        <dt>The masthead</dt><dd>Opens Sources</dd>
+        <dt>Update</dt><dd>Fetches new stories</dd>
+        <dt>Aa</dt><dd>Paper, typeface, size, screen on, Starred</dd>
+        <dt>★ Starred</dt><dd>Small link above the front-page masthead</dd>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<section class="band get" id="get">
+  <div class="wrap get-row">
+    <div>
+      <h2>Get the paper</h2>
+      <p>Free and open on GitHub. With <a href="https://github.com/ImranR98/Obtainium">Obtainium</a> it stays up to date on its own; or download the APK and install it directly.</p>
+      <p class="small"><span data-version>Latest release</span> · <a href="https://github.com/imtrinity94/The-Hinge-Times/blob/main/CHANGELOG.md">What's new</a></p>
+    </div>
+    <div class="cta">
+      <a class="btn btn-ink" href="https://github.com/imtrinity94/The-Hinge-Times/releases/latest">Download the APK</a>
+      <a class="btn" href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/imtrinity94/The-Hinge-Times">Add to Obtainium</a>
+      <a class="btn" href="https://github.com/imtrinity94/The-Hinge-Times">Source on GitHub</a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="wrap foot">
+  <span class="blackletter">The Hinge Times</span>
+  <span>Made by Mayank Goyal · <a href="https://cloudblogger.co.in">cloudblogger.co.in</a></span>
+  <span><a href="https://github.com/imtrinity94/The-Hinge-Times/blob/main/docs/privacy-policy.md">Privacy</a> · Tinos and UnifrakturMaguntia under the <a href="/fonts/OFL-Tinos.txt">SIL Open Font Licence</a></span>
+</footer>
+
+<script src="/app.js"></script>
+</body>
+</html>
