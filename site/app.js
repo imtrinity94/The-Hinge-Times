@@ -246,13 +246,21 @@
   }
   document.querySelectorAll("[data-mode]").forEach(function (b) { b.addEventListener("click", function () { setMode(b.getAttribute("data-mode")); }); });
 
-  document.querySelectorAll("[data-theme]").forEach(function (b) {
-    b.addEventListener("click", function () {
-      var t = b.getAttribute("data-theme");
-      screen.className = "screen theme-" + t;
-      document.querySelectorAll("[data-theme]").forEach(function (o) { o.setAttribute("aria-pressed", o === b ? "true" : "false"); });
+  var META = { paper: "#FFFFFF", sepia: "#F4ECD8", night: "#151412" };
+  function setTheme(t, save) {
+    document.documentElement.setAttribute("data-theme", t);
+    screen.className = "screen theme-" + t;
+    document.querySelectorAll("[data-theme]").forEach(function (o) {
+      if (o === document.documentElement) return;
+      o.setAttribute("aria-pressed", o.getAttribute("data-theme") === t ? "true" : "false");
     });
+    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", META[t]);
+    if (save) { try { localStorage.setItem("htTheme", t); } catch (e) {} }
+  }
+  document.querySelectorAll("button[data-theme]").forEach(function (b) {
+    b.addEventListener("click", function () { setTheme(b.getAttribute("data-theme"), true); });
   });
+  setTheme(document.documentElement.getAttribute("data-theme") || "paper", false);
 
   var SIZE = { unfolded: [628, 600], folded: [300, 640] };
   function fit() {

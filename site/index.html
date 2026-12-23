@@ -1,7 +1,8 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="paper">
 <head>
 <meta charset="utf-8">
+<script>try{var t=localStorage.getItem("htTheme");if(t==="paper"||t==="sepia"||t==="night")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Hinge Times: your blogs, printed as a newspaper for foldable phones</title>
 <meta name="description" content="The Hinge Times is a free Android feed reader that prints your blogs and news sites as a calm black-and-white newspaper. Two pages when your foldable is open, one when it's closed, with real page turns.">
@@ -10,8 +11,10 @@
 <meta property="og:image" content="/img/og.png">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#F4ECD8">
-<link rel="icon" href="/img/icon.png">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" href="/img/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/img/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
 <link rel="preload" href="/fonts/tinos_regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/unifraktur.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/styles.css">
@@ -21,13 +24,18 @@
 <header class="top">
   <div class="wrap top-row">
     <a class="brand" href="#top" aria-label="The Hinge Times, top of page">
-      <img src="/img/icon.png" alt="" width="32" height="32">
+      <img src="/img/icon.svg" alt="" width="34" height="34">
       <span class="blackletter">The Hinge Times</span>
     </a>
     <nav aria-label="Sections">
       <a href="#features">Features</a>
       <a href="#reading">How to read</a>
       <a href="#get" class="nav-get">Get the app</a>
+      <span class="paper-switch" role="group" aria-label="Paper">
+        <button data-theme="paper" aria-pressed="true" aria-label="White paper" title="White"></button>
+        <button data-theme="sepia" aria-pressed="false" aria-label="Sepia paper" title="Sepia"></button>
+        <button data-theme="night" aria-pressed="false" aria-label="Black paper" title="Black"></button>
+      </span>
     </nav>
   </div>
 </header>
@@ -70,9 +78,9 @@
         <button class="chip" data-mode="front" aria-pressed="false">Front page</button>
       </span>
       <span class="seg" role="group" aria-label="Paper">
-        <button class="chip" data-theme="paper" aria-pressed="true">Paper</button>
+        <button class="chip" data-theme="paper" aria-pressed="true">White</button>
         <button class="chip" data-theme="sepia" aria-pressed="false">Sepia</button>
-        <button class="chip" data-theme="night" aria-pressed="false">Night</button>
+        <button class="chip" data-theme="night" aria-pressed="false">Black</button>
       </span>
     </div>
     <p class="hint" id="hint">Tap the right page to turn it, or drag it by the edge. Tap the left page to go back.</p>
@@ -134,8 +142,8 @@
 
       <article class="card">
         <div class="anim a-themes" aria-hidden="true"><span class="sw p">Aa</span><span class="sw s">Aa</span><span class="sw n">Aa</span></div>
-        <h3>Paper, Sepia or Night</h3>
-        <p>White paper, warm newsprint or a dark page for late reading. The phone's bars follow the paper.</p>
+        <h3>White, Sepia or Black</h3>
+        <p>White paper, warm newsprint or a black page for late reading, as in the app. The phone's bars follow the paper. This site has the same switch, top right.</p>
       </article>
 
       <article class="card">
