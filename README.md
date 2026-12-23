@@ -6,6 +6,9 @@ An Android feed reader that prints your blogs and websites as a black-and-white 
 
 Unfold the phone and the edition opens as a two-page spread, with the hinge as the spine. Turn the page with a tap, or drag a corner and the paper follows your finger. Fold it shut and the same edition carries on, one page at a time, on the cover screen.
 
+
+**Website and live demo:** [the-hinge-times.vercel.app](https://the-hinge-times.vercel.app). Fold and unfold the phone and turn the pages in your browser.
+
 ## Features
 
 - **Any blog or website.** Paste an address and the app finds its RSS or Atom feed.
