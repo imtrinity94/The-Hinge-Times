@@ -53,7 +53,7 @@ h1 { font-size: clamp(36px, 4.6vw, 58px); line-height: 1.08; margin: 0 0 20px; f
 .device { position: absolute; left: 50%; top: 0; background: var(--frame); border-radius: 34px; padding: 14px; box-shadow: 0 30px 60px -30px rgba(0,0,0,.55), 0 0 0 1px var(--rule); transform-origin: top center; transition: width .55s ease, height .55s ease; }
 .device.unfolded { width: 628px; height: 600px; }
 .device.folded { width: 300px; height: 640px; border-radius: 40px; }
-.device.folded .screen { position: relative; width: 100%; height: 100%; border-radius: 22px; overflow: hidden; display: flex; flex-direction: column; background: var(--pg); color: var(--tx); transition: background .3s, color .3s; }
+.screen { position: relative; width: 100%; height: 100%; border-radius: 22px; overflow: hidden; display: flex; flex-direction: column; background: var(--pg); color: var(--tx); transition: background .3s, color .3s; }
 .device.folded .screen { border-radius: 28px; }
 .theme-paper { --pg: #FFFFFF; --tx: #141414; --sf: #5E5E5E; --rl: #D4D4D4; --pic: #8C8C8C; }
 .theme-sepia { --pg: #F4ECD8; --tx: #2E2A24; --sf: #6B6255; --rl: #C9BEA6; --pic: #8A7F6C; }
@@ -289,4 +289,7 @@ nav { align-items: center; }
 .fr-lead .ph svg { aspect-ratio: 300 / 190; }
 .fr-brief li { cursor: pointer; }
 .front article:hover h4, .front article:hover h5, .fr-brief li:hover { text-decoration: underline; text-underline-offset: 2px; }
-.theme-night .front .ph { color: #B8B1A3; }
+
+/* Picture tone, as in the app: Colour, Soft grey, B&W */
+.screen.tone-soft .ph svg, .screen.tone-soft .page figure svg { filter: grayscale(1) contrast(.8) brightness(1.08); }
+.screen.tone-bw .ph svg, .screen.tone-bw .page figure svg { filter: grayscale(1) contrast(1.7); }

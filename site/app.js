@@ -30,41 +30,46 @@
   /* Photo-like scenes for the front page, in soft grey like the app's default picture tone */
   var SCENE = {
     city:
-      '<svg viewBox="0 0 300 170" preserveAspectRatio="xMidYMid slice"><rect width="300" height="170" fill="currentColor" opacity=".14"/>' +
-      '<circle cx="228" cy="46" r="20" fill="currentColor" opacity=".22"/>' +
-      '<path d="M0 120V78h18v-14h16v22h14V58h22v30h12V70h20v40h10V52h18v60h14V82h16v22h12V66h20v54h14V90h16v14h18V74h20v46z" fill="currentColor" opacity=".38"/>' +
-      '<path d="M0 132V96h26v-8h20v20h18V84h24v26h14V92h22v28h12V76h26v44h12V100h20v16h16V88h22v28h16v-8h22v24z" fill="currentColor" opacity=".72"/>' +
-      '<g fill="currentColor" opacity=".25"><rect x="150" y="84" width="4" height="5"/><rect x="158" y="84" width="4" height="5"/><rect x="150" y="94" width="4" height="5"/><rect x="66" y="92" width="4" height="5"/><rect x="74" y="100" width="4" height="5"/><rect x="236" y="96" width="4" height="5"/><rect x="244" y="104" width="4" height="5"/></g>' +
-      '<rect y="132" width="300" height="38" fill="currentColor" opacity=".3"/><path d="M20 142h40M90 150h60M180 144h50M240 156h40" stroke="currentColor" stroke-width="2" opacity=".35"/></svg>',
+      '<svg viewBox="0 0 300 170" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="sc1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F6C9A0"/><stop offset=".7" stop-color="#F3A97F"/><stop offset="1" stop-color="#E98F6B"/></linearGradient></defs>' +
+      '<rect width="300" height="170" fill="url(#sc1)"/><circle cx="228" cy="62" r="20" fill="#FFE7B8"/>' +
+      '<path d="M0 120V78h18v-14h16v22h14V58h22v30h12V70h20v40h10V52h18v60h14V82h16v22h12V66h20v54h14V90h16v14h18V74h20v46z" fill="#B27A7E" opacity=".75"/>' +
+      '<path d="M0 132V96h26v-8h20v20h18V84h24v26h14V92h22v28h12V76h26v44h12V100h20v16h16V88h22v28h16v-8h22v24z" fill="#5B4A63"/>' +
+      '<g fill="#FFD98A"><rect x="150" y="84" width="4" height="5"/><rect x="158" y="84" width="4" height="5"/><rect x="150" y="94" width="4" height="5"/><rect x="66" y="92" width="4" height="5"/><rect x="74" y="100" width="4" height="5"/><rect x="236" y="96" width="4" height="5"/><rect x="244" y="104" width="4" height="5"/></g>' +
+      '<rect y="132" width="300" height="38" fill="#7C6C86"/><path d="M20 142h40M90 150h60M180 144h50M240 156h40" stroke="#F3B88E" stroke-width="2" opacity=".7"/></svg>',
     hills:
-      '<svg viewBox="0 0 300 170" preserveAspectRatio="xMidYMid slice"><rect width="300" height="170" fill="currentColor" opacity=".1"/>' +
-      '<path d="M0 104L52 54l34 30 46-52 58 62 34-26 76 50v52H0z" fill="currentColor" opacity=".3"/>' +
-      '<path d="M0 120l70-36 50 24 60-30 66 34 54-14v72H0z" fill="currentColor" opacity=".55"/>' +
-      '<rect y="132" width="300" height="38" fill="currentColor" opacity=".22"/><path d="M30 144h50M120 152h80M230 146h40" stroke="currentColor" stroke-width="1.5" opacity=".4"/>' +
-      '<g fill="currentColor" opacity=".85"><path d="M24 132l9-26 9 26z"/><path d="M40 132l7-20 7 20z"/><path d="M252 132l10-30 10 30z"/><path d="M270 132l7-18 7 18z"/></g></svg>',
+      '<svg viewBox="0 0 300 170" preserveAspectRatio="xMidYMid slice"><rect width="300" height="170" fill="#BFE0F2"/>' +
+      '<circle cx="64" cy="38" r="14" fill="#FFF3C4"/>' +
+      '<path d="M0 104L52 54l34 30 46-52 58 62 34-26 76 50v52H0z" fill="#8FA8BE"/>' +
+      '<path d="M132 32l14 16-8-3-6 6-6-6-8 3z" fill="#F4F7FA"/>' +
+      '<path d="M0 120l70-36 50 24 60-30 66 34 54-14v72H0z" fill="#5E9E6A"/>' +
+      '<rect y="132" width="300" height="38" fill="#4E8FB8"/><path d="M30 144h50M120 152h80M230 146h40" stroke="#CFE7F4" stroke-width="1.5" opacity=".8"/>' +
+      '<g fill="#2F5E3A"><path d="M24 132l9-26 9 26z"/><path d="M40 132l7-20 7 20z"/><path d="M252 132l10-30 10 30z"/><path d="M270 132l7-18 7 18z"/></g></svg>',
     desk:
-      '<svg viewBox="0 0 300 170" preserveAspectRatio="xMidYMid slice"><rect width="300" height="170" fill="currentColor" opacity=".08"/>' +
-      '<rect y="118" width="300" height="52" fill="currentColor" opacity=".22"/>' +
-      '<rect x="82" y="40" width="120" height="76" rx="4" fill="currentColor" opacity=".7"/><rect x="88" y="46" width="108" height="62" fill="currentColor" opacity=".18"/>' +
-      '<path d="M96 58h60M96 68h84M96 78h46M96 88h70M96 98h52" stroke="currentColor" stroke-width="3" opacity=".45"/>' +
-      '<path d="M66 116h152l10 10H56z" fill="currentColor" opacity=".78"/>' +
-      '<rect x="232" y="92" width="22" height="26" rx="3" fill="currentColor" opacity=".6"/><path d="M254 98c8 0 8 12 0 12" fill="none" stroke="currentColor" stroke-width="3" opacity=".6"/>' +
-      '<path d="M238 86c-3-6 3-8 0-14M246 86c-3-6 3-8 0-14" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".4"/>' +
-      '<rect x="24" y="100" width="34" height="18" fill="currentColor" opacity=".45"/><rect x="28" y="92" width="26" height="8" fill="currentColor" opacity=".3"/></svg>',
+      '<svg viewBox="0 0 300 170" preserveAspectRatio="xMidYMid slice"><rect width="300" height="170" fill="#E9E1D3"/>' +
+      '<rect x="210" y="16" width="64" height="44" fill="#CDE4D6"/><path d="M216 52l14-16 10 10 8-6 20 12z" fill="#7FB08E"/>' +
+      '<rect y="118" width="300" height="52" fill="#B9895E"/>' +
+      '<rect x="82" y="40" width="120" height="76" rx="4" fill="#3A3F46"/><rect x="88" y="46" width="108" height="62" fill="#F7F4EC"/>' +
+      '<path d="M96 58h60M96 68h84M96 78h46M96 88h70M96 98h52" stroke="#8A8F98" stroke-width="3"/>' +
+      '<path d="M66 116h152l10 10H56z" fill="#5A6069"/>' +
+      '<rect x="232" y="92" width="22" height="26" rx="3" fill="#D9573F"/><path d="M254 98c8 0 8 12 0 12" fill="none" stroke="#D9573F" stroke-width="3"/>' +
+      '<path d="M238 86c-3-6 3-8 0-14M246 86c-3-6 3-8 0-14" fill="none" stroke="#9A8F80" stroke-width="1.5"/>' +
+      '<rect x="24" y="100" width="34" height="18" fill="#3E7C8C"/><rect x="28" y="92" width="26" height="8" fill="#E2B13C"/></svg>',
     racks:
-      '<svg viewBox="0 0 300 170" preserveAspectRatio="xMidYMid slice"><rect width="300" height="170" fill="currentColor" opacity=".12"/>' +
-      '<path d="M0 150h300v20H0z" fill="currentColor" opacity=".3"/>' +
-      '<g fill="currentColor"><rect x="34" y="22" width="66" height="128" opacity=".75"/><rect x="117" y="14" width="66" height="136" opacity=".8"/><rect x="200" y="22" width="66" height="128" opacity=".75"/></g>' +
-      '<g fill="currentColor" opacity=".22"><rect x="40" y="30" width="54" height="10"/><rect x="40" y="44" width="54" height="10"/><rect x="40" y="58" width="54" height="10"/><rect x="40" y="72" width="54" height="16"/><rect x="40" y="94" width="54" height="10"/><rect x="123" y="22" width="54" height="10"/><rect x="123" y="36" width="54" height="10"/><rect x="123" y="50" width="54" height="16"/><rect x="123" y="72" width="54" height="10"/><rect x="123" y="86" width="54" height="10"/><rect x="123" y="100" width="54" height="10"/><rect x="206" y="30" width="54" height="10"/><rect x="206" y="44" width="54" height="16"/><rect x="206" y="66" width="54" height="10"/><rect x="206" y="80" width="54" height="10"/></g>' +
-      '<g fill="#fff" opacity=".85"><circle cx="88" cy="35" r="1.6"/><circle cx="88" cy="49" r="1.6"/><circle cx="171" cy="27" r="1.6"/><circle cx="171" cy="41" r="1.6"/><circle cx="171" cy="77" r="1.6"/><circle cx="254" cy="35" r="1.6"/><circle cx="254" cy="71" r="1.6"/></g></svg>',
+      '<svg viewBox="0 0 300 170" preserveAspectRatio="xMidYMid slice"><rect width="300" height="170" fill="#DCE4EA"/>' +
+      '<path d="M0 150h300v20H0z" fill="#9AA7B2"/>' +
+      '<g fill="#2C3440"><rect x="34" y="22" width="66" height="128"/><rect x="117" y="14" width="66" height="136"/><rect x="200" y="22" width="66" height="128"/></g>' +
+      '<g fill="#4A5566"><rect x="40" y="30" width="54" height="10"/><rect x="40" y="44" width="54" height="10"/><rect x="40" y="58" width="54" height="10"/><rect x="40" y="72" width="54" height="16"/><rect x="40" y="94" width="54" height="10"/><rect x="123" y="22" width="54" height="10"/><rect x="123" y="36" width="54" height="10"/><rect x="123" y="50" width="54" height="16"/><rect x="123" y="72" width="54" height="10"/><rect x="123" y="86" width="54" height="10"/><rect x="123" y="100" width="54" height="10"/><rect x="206" y="30" width="54" height="10"/><rect x="206" y="44" width="54" height="16"/><rect x="206" y="66" width="54" height="10"/><rect x="206" y="80" width="54" height="10"/></g>' +
+      '<g><circle cx="88" cy="35" r="1.8" fill="#4ADE80"/><circle cx="88" cy="49" r="1.8" fill="#4ADE80"/><circle cx="171" cy="27" r="1.8" fill="#60A5FA"/><circle cx="171" cy="41" r="1.8" fill="#4ADE80"/><circle cx="171" cy="77" r="1.8" fill="#FBBF24"/><circle cx="254" cy="35" r="1.8" fill="#4ADE80"/><circle cx="254" cy="71" r="1.8" fill="#60A5FA"/></g>' +
+      '<path d="M100 60c6 0 10 6 17 6M183 70c6 0 10-8 17-8" fill="none" stroke="#3B82F6" stroke-width="2"/></svg>',
     fold:
-      '<svg viewBox="0 0 300 170" preserveAspectRatio="xMidYMid slice"><rect width="300" height="170" fill="currentColor" opacity=".1"/>' +
-      '<path d="M0 128h300v42H0z" fill="currentColor" opacity=".25"/>' +
-      '<path d="M78 30l70 8v98l-70-6z" fill="currentColor" opacity=".8"/><path d="M152 38l70-8v100l-70 6z" fill="currentColor" opacity=".8"/>' +
-      '<path d="M84 37l60 7v86l-60-5z" fill="currentColor" opacity=".2"/><path d="M156 44l60-7v88l-60 5z" fill="currentColor" opacity=".16"/>' +
-      '<path d="M92 52l44 5M92 62l44 5M92 72l30 3M164 57l44-5M164 67l44-5M164 77l30-3" stroke="currentColor" stroke-width="2.5" opacity=".5"/>' +
-      '<rect x="92" y="84" width="44" height="26" fill="currentColor" opacity=".35"/><rect x="164" y="84" width="44" height="26" fill="currentColor" opacity=".3"/></svg>'
+      '<svg viewBox="0 0 300 170" preserveAspectRatio="xMidYMid slice"><rect width="300" height="170" fill="#F1E6D2"/>' +
+      '<path d="M0 128h300v42H0z" fill="#A9774E"/>' +
+      '<path d="M78 30l70 8v98l-70-6z" fill="#23262B"/><path d="M152 38l70-8v100l-70 6z" fill="#23262B"/>' +
+      '<path d="M84 37l60 7v86l-60-5z" fill="#FBF8F1"/><path d="M156 44l60-7v88l-60 5z" fill="#F4EEDF"/>' +
+      '<path d="M92 52l44 5M92 62l44 5M92 72l30 3M164 57l44-5M164 67l44-5M164 77l30-3" stroke="#3A3A3A" stroke-width="2.5" opacity=".7"/>' +
+      '<rect x="92" y="84" width="44" height="26" fill="#7DA7C9"/><rect x="164" y="84" width="44" height="26" fill="#E2A05B"/></svg>'
   };
+
 
   function strip(src, date) {
     return '<div class="strip"><b>' + src + '</b><span>' + date + '</span><span class="st" role="button" aria-label="Star this story">☆</span></div>';
@@ -292,10 +297,11 @@
   document.querySelectorAll("[data-mode]").forEach(function (b) { b.addEventListener("click", function () { setMode(b.getAttribute("data-mode")); }); });
 
   var mode = "front";
+  var tone = "color";
   var META = { paper: "#FFFFFF", sepia: "#F4ECD8", night: "#151412" };
   function setTheme(t, save) {
     document.documentElement.setAttribute("data-theme", t);
-    screen.className = "screen theme-" + t + (mode === "front" ? " on-front" : "");
+    screen.className = "screen theme-" + t + (mode === "front" ? " on-front" : "") + " tone-" + tone;
     document.querySelectorAll("[data-theme]").forEach(function (o) {
       if (o === document.documentElement) return;
       o.setAttribute("aria-pressed", o.getAttribute("data-theme") === t ? "true" : "false");
@@ -332,6 +338,15 @@
 
   setMode("front");
   fit();
+
+  document.querySelectorAll("[data-tone]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      tone = b.getAttribute("data-tone");
+      screen.classList.remove("tone-color", "tone-soft", "tone-bw");
+      screen.classList.add("tone-" + tone);
+      document.querySelectorAll("[data-tone]").forEach(function (o) { o.setAttribute("aria-pressed", o === b ? "true" : "false"); });
+    });
+  });
 
   /* ---------- Feature animations run only while their card is on screen ---------- */
   if ("IntersectionObserver" in window) {
