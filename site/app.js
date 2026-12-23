@@ -424,7 +424,9 @@
     }
     foldBtn.textContent = nowFolded ? "Unfold the phone" : "Fold the phone";
     foldBtn.setAttribute("aria-pressed", nowFolded ? "true" : "false");
-    if (reduce) { change(); fit(); } else animateFold(nowFolded, change);
+    // Plays even with "reduce motion" on (Windows: Animation effects off): it is short, and it
+    // only ever runs because the reader pressed this button.
+    animateFold(nowFolded, change);
   });
   window.addEventListener("resize", fit);
 
