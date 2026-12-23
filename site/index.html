@@ -64,8 +64,8 @@
             <span class="app-actions"><span>Update</span><span>Sources</span><span>Aa</span></span>
           </div>
           <div class="view" id="view">
-            <div class="book" id="book" aria-live="polite"></div>
-            <div class="front" id="front" hidden></div>
+            <div class="book" id="book" aria-live="polite" style="display:none"></div>
+            <div class="front" id="front"></div>
           </div>
         </div>
         <div class="hinge" aria-hidden="true"></div>
@@ -74,8 +74,8 @@
     <div class="controls" role="group" aria-label="Demo controls">
       <button class="chip" id="foldBtn" aria-pressed="false">Fold the phone</button>
       <span class="seg" role="group" aria-label="Screen">
-        <button class="chip" data-mode="pages" aria-pressed="true">Pages</button>
-        <button class="chip" data-mode="front" aria-pressed="false">Front page</button>
+        <button class="chip" data-mode="front" aria-pressed="true">Front page</button>
+        <button class="chip" data-mode="pages" aria-pressed="false">Pages</button>
       </span>
       <span class="seg" role="group" aria-label="Paper">
         <button class="chip" data-theme="paper" aria-pressed="true">White</button>
@@ -83,7 +83,7 @@
         <button class="chip" data-theme="night" aria-pressed="false">Black</button>
       </span>
     </div>
-    <p class="hint" id="hint">Tap the right page to turn it, or drag it by the edge. Tap the left page to go back.</p>
+    <p class="hint" id="hint">This is the front page. Scroll it, and tap a story to open the paper at that story.</p>
   </div>
 </section>
 

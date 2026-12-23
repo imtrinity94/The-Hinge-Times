@@ -26,6 +26,46 @@
       '<path d="M0 112c50-14 90-16 140-4s90 8 160-6" opacity=".6"/><path d="M60 70l16-20 16 20M70 62h12" opacity=".7"/></svg>'
   };
 
+
+  /* Photo-like scenes for the front page, in soft grey like the app's default picture tone */
+  var SCENE = {
+    city:
+      '<svg viewBox="0 0 300 170" preserveAspectRatio="xMidYMid slice"><rect width="300" height="170" fill="currentColor" opacity=".14"/>' +
+      '<circle cx="228" cy="46" r="20" fill="currentColor" opacity=".22"/>' +
+      '<path d="M0 120V78h18v-14h16v22h14V58h22v30h12V70h20v40h10V52h18v60h14V82h16v22h12V66h20v54h14V90h16v14h18V74h20v46z" fill="currentColor" opacity=".38"/>' +
+      '<path d="M0 132V96h26v-8h20v20h18V84h24v26h14V92h22v28h12V76h26v44h12V100h20v16h16V88h22v28h16v-8h22v24z" fill="currentColor" opacity=".72"/>' +
+      '<g fill="currentColor" opacity=".25"><rect x="150" y="84" width="4" height="5"/><rect x="158" y="84" width="4" height="5"/><rect x="150" y="94" width="4" height="5"/><rect x="66" y="92" width="4" height="5"/><rect x="74" y="100" width="4" height="5"/><rect x="236" y="96" width="4" height="5"/><rect x="244" y="104" width="4" height="5"/></g>' +
+      '<rect y="132" width="300" height="38" fill="currentColor" opacity=".3"/><path d="M20 142h40M90 150h60M180 144h50M240 156h40" stroke="currentColor" stroke-width="2" opacity=".35"/></svg>',
+    hills:
+      '<svg viewBox="0 0 300 170" preserveAspectRatio="xMidYMid slice"><rect width="300" height="170" fill="currentColor" opacity=".1"/>' +
+      '<path d="M0 104L52 54l34 30 46-52 58 62 34-26 76 50v52H0z" fill="currentColor" opacity=".3"/>' +
+      '<path d="M0 120l70-36 50 24 60-30 66 34 54-14v72H0z" fill="currentColor" opacity=".55"/>' +
+      '<rect y="132" width="300" height="38" fill="currentColor" opacity=".22"/><path d="M30 144h50M120 152h80M230 146h40" stroke="currentColor" stroke-width="1.5" opacity=".4"/>' +
+      '<g fill="currentColor" opacity=".85"><path d="M24 132l9-26 9 26z"/><path d="M40 132l7-20 7 20z"/><path d="M252 132l10-30 10 30z"/><path d="M270 132l7-18 7 18z"/></g></svg>',
+    desk:
+      '<svg viewBox="0 0 300 170" preserveAspectRatio="xMidYMid slice"><rect width="300" height="170" fill="currentColor" opacity=".08"/>' +
+      '<rect y="118" width="300" height="52" fill="currentColor" opacity=".22"/>' +
+      '<rect x="82" y="40" width="120" height="76" rx="4" fill="currentColor" opacity=".7"/><rect x="88" y="46" width="108" height="62" fill="currentColor" opacity=".18"/>' +
+      '<path d="M96 58h60M96 68h84M96 78h46M96 88h70M96 98h52" stroke="currentColor" stroke-width="3" opacity=".45"/>' +
+      '<path d="M66 116h152l10 10H56z" fill="currentColor" opacity=".78"/>' +
+      '<rect x="232" y="92" width="22" height="26" rx="3" fill="currentColor" opacity=".6"/><path d="M254 98c8 0 8 12 0 12" fill="none" stroke="currentColor" stroke-width="3" opacity=".6"/>' +
+      '<path d="M238 86c-3-6 3-8 0-14M246 86c-3-6 3-8 0-14" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".4"/>' +
+      '<rect x="24" y="100" width="34" height="18" fill="currentColor" opacity=".45"/><rect x="28" y="92" width="26" height="8" fill="currentColor" opacity=".3"/></svg>',
+    racks:
+      '<svg viewBox="0 0 300 170" preserveAspectRatio="xMidYMid slice"><rect width="300" height="170" fill="currentColor" opacity=".12"/>' +
+      '<path d="M0 150h300v20H0z" fill="currentColor" opacity=".3"/>' +
+      '<g fill="currentColor"><rect x="34" y="22" width="66" height="128" opacity=".75"/><rect x="117" y="14" width="66" height="136" opacity=".8"/><rect x="200" y="22" width="66" height="128" opacity=".75"/></g>' +
+      '<g fill="currentColor" opacity=".22"><rect x="40" y="30" width="54" height="10"/><rect x="40" y="44" width="54" height="10"/><rect x="40" y="58" width="54" height="10"/><rect x="40" y="72" width="54" height="16"/><rect x="40" y="94" width="54" height="10"/><rect x="123" y="22" width="54" height="10"/><rect x="123" y="36" width="54" height="10"/><rect x="123" y="50" width="54" height="16"/><rect x="123" y="72" width="54" height="10"/><rect x="123" y="86" width="54" height="10"/><rect x="123" y="100" width="54" height="10"/><rect x="206" y="30" width="54" height="10"/><rect x="206" y="44" width="54" height="16"/><rect x="206" y="66" width="54" height="10"/><rect x="206" y="80" width="54" height="10"/></g>' +
+      '<g fill="#fff" opacity=".85"><circle cx="88" cy="35" r="1.6"/><circle cx="88" cy="49" r="1.6"/><circle cx="171" cy="27" r="1.6"/><circle cx="171" cy="41" r="1.6"/><circle cx="171" cy="77" r="1.6"/><circle cx="254" cy="35" r="1.6"/><circle cx="254" cy="71" r="1.6"/></g></svg>',
+    fold:
+      '<svg viewBox="0 0 300 170" preserveAspectRatio="xMidYMid slice"><rect width="300" height="170" fill="currentColor" opacity=".1"/>' +
+      '<path d="M0 128h300v42H0z" fill="currentColor" opacity=".25"/>' +
+      '<path d="M78 30l70 8v98l-70-6z" fill="currentColor" opacity=".8"/><path d="M152 38l70-8v100l-70 6z" fill="currentColor" opacity=".8"/>' +
+      '<path d="M84 37l60 7v86l-60-5z" fill="currentColor" opacity=".2"/><path d="M156 44l60-7v88l-60 5z" fill="currentColor" opacity=".16"/>' +
+      '<path d="M92 52l44 5M92 62l44 5M92 72l30 3M164 57l44-5M164 67l44-5M164 77l30-3" stroke="currentColor" stroke-width="2.5" opacity=".5"/>' +
+      '<rect x="92" y="84" width="44" height="26" fill="currentColor" opacity=".35"/><rect x="164" y="84" width="44" height="26" fill="currentColor" opacity=".3"/></svg>'
+  };
+
   function strip(src, date) {
     return '<div class="strip"><b>' + src + '</b><span>' + date + '</span><span class="st" role="button" aria-label="Star this story">☆</span></div>';
   }
@@ -208,28 +248,33 @@
     var start = new Date(d.getFullYear(), 0, 0);
     var no = Math.floor((d - start) / 86400000);
     var date = d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    function fig(k) { return '<figure class="ph">' + SCENE[k] + '</figure>'; }
     front.innerHTML =
       '<div class="fr-top"><span>Vol. I · No. ' + no + ' · ★ Starred</span><span>Update · Sources · Aa</span></div>' +
       '<div class="fr-mast">The Hinge Times</div>' +
-      '<div class="fr-date"><span>' + date + '</span><span>Edition of 07:30 · 4 sources</span></div>' +
+      '<div class="fr-date"><span>' + date + '</span><span>Edition of 07:30 · 14 stories</span></div>' +
       '<div class="fr-grid">' +
-        '<div class="fr-lead"><article data-story="0"><div class="fr-kick">Field Notes</div><h4>Workflows that write their own documentation</h4>' +
-          '<figure>' + PIC.flow + '</figure><p>The workflow changes on Tuesday and the diagram in the wiki is still from March. The fix is to stop drawing it by hand.</p></article></div>' +
+        '<div class="fr-lead"><article data-story="2"><div class="fr-kick">Pocket Press</div><h4>Why the hinge makes a good spine</h4>' +
+          fig("fold") + '<p>Open a foldable and you are holding something the shape of a small book. A paper uses it as it is: a left page, a right page, and a fold between them.</p></article></div>' +
         '<div class="fr-side">' +
+          '<article data-story="0"><div class="fr-kick">Field Notes</div><h5>The rack that runs the lab</h5>' + fig("racks") + '<p>Three hosts, one cluster, and a weekend of patient cabling.</p></article>' +
           '<article data-story="1"><div class="fr-kick">The Margin</div><h5>A quieter way to read the web</h5><p>A paper is finished. There is a last page, and when you reach it you are done.</p></article>' +
-          '<article data-story="2"><div class="fr-kick">Pocket Press</div><h5>Why the hinge makes a good spine</h5><figure>' + PIC.press + '</figure><p>Two pages, one fold: the oldest reading layout there is.</p></article>' +
         '</div>' +
       '</div>' +
       '<div class="fr-row">' +
-        '<article data-story="3"><div class="fr-kick">Slow Code</div><h5>Eleven small habits of calm software</h5><p>It finishes. It keeps your place. It moves only when you move it.</p></article>' +
-        '<article data-story="1"><div class="fr-kick">The Margin</div><h5>Pictures that keep their shape</h5><figure>' + PIC.hills + '</figure><p>Tall screenshots stay tall; wide diagrams stay wide.</p></article>' +
-        '<article data-story="2"><div class="fr-kick">Pocket Press</div><h5>Turning, not scrolling</h5><p>A page that turns has an edge: you always know where you are.</p></article>' +
+        '<article data-story="3"><div class="fr-kick">Slow Code</div><h5>Eleven habits of calm software</h5>' + fig("desk") + '<p>It finishes. It keeps your place. It moves only when you move it.</p></article>' +
+        '<article data-story="1"><div class="fr-kick">The Margin</div><h5>Morning light over the old town</h5>' + fig("city") + '<p>A photo essay from the walk to work, before the shops open.</p></article>' +
+        '<article data-story="2"><div class="fr-kick">Pocket Press</div><h5>Hills, a lake and no signal</h5>' + fig("hills") + '<p>Two days offline, and the paper still had every story waiting.</p></article>' +
       '</div>' +
-      '<div class="fr-brief"><b>In brief</b><ul><li>Share a site from Chrome to add it as a source.</li><li>Star a story to keep it after it leaves the feed.</li><li>Night paper for late reading.</li></ul></div>';
-    front.querySelectorAll("article").forEach(function (a) {
+      '<div class="fr-brief"><b>In brief</b><ul>' +
+        '<li data-story="0">Workflows that write their own documentation</li>' +
+        '<li data-story="3">Share a site from Chrome to add it as a source</li>' +
+        '<li data-story="1">Star a story to keep it after it leaves the feed</li>' +
+      '</ul></div>';
+    front.querySelectorAll("[data-story]").forEach(function (a) {
       a.addEventListener("click", function () {
-        var s = +a.getAttribute("data-story");
-        i = STORY_START[s];
+        var st = +a.getAttribute("data-story");
+        i = STORY_START[st];
         if (!folded() && i % 2) i -= 1;
         setMode("pages");
       });
@@ -237,19 +282,20 @@
   }
 
   /* ---------- Controls ---------- */
-  var mode = "pages";
   function setMode(m) {
     mode = m;
     document.querySelectorAll("[data-mode]").forEach(function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-mode") === m ? "true" : "false"); });
-    if (m === "front") { buildFront(); front.hidden = false; book.style.display = "none"; front.scrollTop = 0; hint.textContent = "Scroll the front page, and tap a story to open the paper at it."; }
+    screen.classList.toggle("on-front", m === "front");
+    if (m === "front") { buildFront(); front.hidden = false; book.style.display = "none"; front.scrollTop = 0; hint.textContent = "This is the front page. Scroll it, and tap a story to open the paper at that story."; }
     else { front.hidden = true; book.style.display = ""; render(); }
   }
   document.querySelectorAll("[data-mode]").forEach(function (b) { b.addEventListener("click", function () { setMode(b.getAttribute("data-mode")); }); });
 
+  var mode = "front";
   var META = { paper: "#FFFFFF", sepia: "#F4ECD8", night: "#151412" };
   function setTheme(t, save) {
     document.documentElement.setAttribute("data-theme", t);
-    screen.className = "screen theme-" + t;
+    screen.className = "screen theme-" + t + (mode === "front" ? " on-front" : "");
     document.querySelectorAll("[data-theme]").forEach(function (o) {
       if (o === document.documentElement) return;
       o.setAttribute("aria-pressed", o.getAttribute("data-theme") === t ? "true" : "false");
@@ -284,7 +330,7 @@
   });
   window.addEventListener("resize", fit);
 
-  render();
+  setMode("front");
   fit();
 
   /* ---------- Feature animations run only while their card is on screen ---------- */

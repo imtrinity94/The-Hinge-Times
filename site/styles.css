@@ -285,3 +285,12 @@ dd { margin: 0; color: var(--body); }
 .paper-switch [data-theme="sepia"] { background: #F4ECD8; }
 .paper-switch [data-theme="night"] { background: #151412; }
 nav { align-items: center; }
+
+/* Front page: the app's first screen, with picture-led stories */
+.screen.on-front .app-bar { display: none; }
+.front .ph { margin: 5px 0 6px; color: var(--tx); }
+.front .ph svg { width: 100%; height: auto; aspect-ratio: 300 / 170; display: block; }
+.fr-lead .ph svg { aspect-ratio: 300 / 190; }
+.fr-brief li { cursor: pointer; }
+.front article:hover h4, .front article:hover h5, .fr-brief li:hover { text-decoration: underline; text-underline-offset: 2px; }
+.theme-night .front .ph { color: #B8B1A3; }
