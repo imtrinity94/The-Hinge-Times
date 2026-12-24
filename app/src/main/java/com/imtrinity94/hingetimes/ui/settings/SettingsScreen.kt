@@ -149,8 +149,8 @@ private fun Controls(
             fontFamily = Tinos, fontStyle = FontStyle.Italic, fontSize = 14.sp, color = InkSoft,
         )
         Text(
-            "Paper is the developer's pick: white paper and black ink, as a newspaper should be. " +
-                "Sepia and Night are just as good — choose whichever you like reading.",
+            "Light is the developer's pick: white paper and black ink, as a newspaper should be. " +
+                "Dark and Sepia are just as good — choose whichever you like reading.",
             fontFamily = Tinos, fontStyle = FontStyle.Italic, fontSize = 13.sp, color = InkSoft,
         )
 

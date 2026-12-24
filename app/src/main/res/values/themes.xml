@@ -3,10 +3,14 @@
     <string name="app_name">The Hinge Times</string>
     <string name="share_label">Add to The Hinge Times</string>
 
+    <!-- The start screen follows the phone's light or dark mode (see values-night), so it doesn't flash white at night. -->
+    <color name="start_paper">#FFFFFF</color>
+    <bool name="start_dark_icons">true</bool>
+
     <style name="Theme.HingeTimes" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">@android:color/white</item>
-        <item name="android:statusBarColor">@android:color/white</item>
-        <item name="android:navigationBarColor">@android:color/white</item>
-        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowBackground">@color/start_paper</item>
+        <item name="android:statusBarColor">@color/start_paper</item>
+        <item name="android:navigationBarColor">@color/start_paper</item>
+        <item name="android:windowLightStatusBar">@bool/start_dark_icons</item>
     </style>
 </resources>
