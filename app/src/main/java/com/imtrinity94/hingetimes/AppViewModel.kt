@@ -23,7 +23,7 @@ import kotlinx.coroutines.withContext
 
 /** How the pages look: paper colour, typeface and text size (1.0 = normal). */
 data class ReadingSettings(
-    val theme: PaperTheme = PaperTheme.PAPER,
+    val theme: PaperTheme = PaperTheme.AUTO,
     val font: BodyFont = BodyFont.TIMES,
     val textScale: Float = 1f,
     /** Keep the screen from dimming or turning off while reading (until 10 minutes without a touch). */
@@ -74,7 +74,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _reading = MutableStateFlow(
         ReadingSettings(
-            theme = runCatching { PaperTheme.valueOf(prefs.getString("theme", PaperTheme.PAPER.name)!!) }.getOrDefault(PaperTheme.PAPER),
+            theme = runCatching { PaperTheme.valueOf(prefs.getString("theme", PaperTheme.AUTO.name)!!) }.getOrDefault(PaperTheme.AUTO),
             font = runCatching { BodyFont.valueOf(prefs.getString("font", BodyFont.TIMES.name)!!) }.getOrDefault(BodyFont.TIMES),
             textScale = prefs.getFloat("textScale", 1f).coerceIn(0.8f, 1.5f),
             keepAwake = prefs.getBoolean("keepAwake", true),

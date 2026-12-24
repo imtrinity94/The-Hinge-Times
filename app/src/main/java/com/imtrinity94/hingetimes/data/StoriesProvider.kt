@@ -3,10 +3,12 @@ package com.imtrinity94.hingetimes.data
 import android.content.ContentProvider
 import android.content.ContentValues
 import android.content.Context
+import android.content.res.Configuration
 import android.database.Cursor
 import android.database.MatrixCursor
 import android.net.Uri
 import android.os.Bundle
+import com.imtrinity94.hingetimes.ui.theme.PaperTheme
 
 /**
  * Lets the Uppermost and Pitch home screens show the latest edition's headlines, read on the phone without the internet.
@@ -27,7 +29,10 @@ class StoriesProvider : ContentProvider() {
         repo.loadArticles().take(60).forEach { rows.addRow(arrayOf<Any>(it.id, it.title, it.dek, it.link, it.source, it.dateMillis, it.blocks.filterIsInstance<Block.Image>().firstOrNull()?.url.orEmpty(), tones[it.feedUrl] ?: tone)) }
         // How the paper is set, so the headlines can look the same outside.
         rows.extras = Bundle().apply {
-            putString("theme", prefs.getString("theme", null) ?: "PAPER")
+            // The home screens know Paper, Sepia and Night, so Auto is sent as the one in use now.
+            val dark = c.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+            val theme = PaperTheme.entries.firstOrNull { it.name == prefs.getString("theme", null) } ?: PaperTheme.AUTO
+            putString("theme", theme.resolve(dark).name)
             putString("font", prefs.getString("font", null) ?: "TIMES")
             putFloat("textScale", prefs.getFloat("textScale", 1f))
         }

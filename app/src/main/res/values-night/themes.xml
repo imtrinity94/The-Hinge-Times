@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark start screen when the phone is in dark mode, so opening the paper at night doesn't flash white. -->
+    <style name="Theme.HingeTimes" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/night_paper</item>
+        <item name="android:statusBarColor">@color/night_paper</item>
+        <item name="android:navigationBarColor">@color/night_paper</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+    <color name="night_paper">#141414</color>
+</resources>

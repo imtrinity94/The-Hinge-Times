@@ -311,6 +311,7 @@ dd { margin: 0; color: var(--body); }
 .paper-switch [data-theme="paper"] { background: #FFFFFF; }
 .paper-switch [data-theme="sepia"] { background: #F4ECD8; }
 .paper-switch [data-theme="night"] { background: #151412; }
+.paper-switch [data-theme="auto"] { background: linear-gradient(90deg, #FFFFFF 50%, #151412 50%); }
 nav { align-items: center; }
 
 /* Front page: the app's first screen, with picture-led stories */

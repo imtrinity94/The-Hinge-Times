@@ -24,6 +24,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
@@ -67,13 +68,15 @@ class MainActivity : ComponentActivity() {
             packageManager.hasSystemFeature(PackageManager.FEATURE_SENSOR_HINGE_ANGLE)
         setContent {
             val reading by vm.reading.collectAsStateWithLifecycle()
+            // Auto follows the phone's light or dark mode, also while the app is open.
+            val theme = reading.theme.resolve(isSystemInDarkTheme())
             // Status and navigation bar icons follow the paper: dark icons on light paper, light icons at night.
-            LaunchedEffect(reading.theme) {
-                val bg = paletteFor(reading.theme).paper.toArgb()
-                val style = if (reading.theme == PaperTheme.NIGHT) SystemBarStyle.dark(bg) else SystemBarStyle.light(bg, bg)
+            LaunchedEffect(theme) {
+                val bg = paletteFor(theme).paper.toArgb()
+                val style = if (theme == PaperTheme.NIGHT) SystemBarStyle.dark(bg) else SystemBarStyle.light(bg, bg)
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
             }
-            HingeTimesTheme(reading.theme) {
+            HingeTimesTheme(theme) {
                 val info by layoutInfo.collectAsStateWithLifecycle(initialValue = null)
                 val fold = info?.displayFeatures?.filterIsInstance<FoldingFeature>()?.firstOrNull()
                 App(vm, reading, foldIsVertical = fold?.orientation == FoldingFeature.Orientation.VERTICAL, isFoldable = isFoldable)

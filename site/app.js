@@ -299,20 +299,27 @@
   var mode = "front";
   var tone = "color";
   var META = { paper: "#FFFFFF", sepia: "#F4ECD8", night: "#151412" };
-  function setTheme(t, save) {
+  var systemDark = window.matchMedia("(prefers-color-scheme: dark)");
+  var paper = "paper";     // the choice: paper, sepia, night, or auto to follow the device
+  function setTheme(choice, save) {
+    paper = choice;
+    var t = choice === "auto" ? (systemDark.matches ? "night" : "paper") : choice;
     document.documentElement.setAttribute("data-theme", t);
     screen.className = "screen theme-" + t + (mode === "front" ? " on-front" : "") + " tone-" + tone;
     document.querySelectorAll("[data-theme]").forEach(function (o) {
       if (o === document.documentElement) return;
-      o.setAttribute("aria-pressed", o.getAttribute("data-theme") === t ? "true" : "false");
+      o.setAttribute("aria-pressed", o.getAttribute("data-theme") === choice ? "true" : "false");
     });
     var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", META[t]);
-    if (save) { try { localStorage.setItem("htTheme", t); } catch (e) {} }
+    if (save) { try { localStorage.setItem("htTheme", choice); } catch (e) {} }
   }
   document.querySelectorAll("button[data-theme]").forEach(function (b) {
     b.addEventListener("click", function () { setTheme(b.getAttribute("data-theme"), true); });
   });
-  setTheme(document.documentElement.getAttribute("data-theme") || "paper", false);
+  var saved = null;
+  try { saved = localStorage.getItem("htTheme"); } catch (e) {}
+  setTheme(saved === "auto" ? "auto" : document.documentElement.getAttribute("data-theme") || "paper", false);
+  systemDark.addEventListener("change", function () { if (paper === "auto") setTheme("auto", false); });
 
   // Both halves of the phone are the same size, so the closed phone is exactly half of the open one.
   var SIZE = { unfolded: [592, 640], folded: [296, 640] };

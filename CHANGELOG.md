@@ -2,6 +2,12 @@
 
 All notable changes to The Hinge Times. Newest first.
 
+## 0.12.0 — 2026-12-24
+
+- New Auto choice under Aa → Paper: it follows the phone, with Paper in light mode and Night in dark mode, and changes while the app is open. Paper, Sepia and Night are still there to pick by hand and stay as you set them. Auto is used until you pick one.
+- With the phone in dark mode, opening the app no longer starts with a white screen.
+- The home screens that show the headlines get the paper that Auto is using at that moment.
+
 ## 0.11.0 — 2026-12-23
 
 - A tap anywhere on a page now turns it, even on a picture or a link. To open a picture full screen, or to follow an underlined link, long-press it. A long press anywhere else still opens the story on its website.

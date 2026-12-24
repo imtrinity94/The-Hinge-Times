@@ -2,7 +2,7 @@
 <html lang="en" data-theme="paper">
 <head>
 <meta charset="utf-8">
-<script>try{var t=localStorage.getItem("htTheme");if(t==="paper"||t==="sepia"||t==="night")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<script>try{var t=localStorage.getItem("htTheme");if(t==="auto")t=matchMedia("(prefers-color-scheme: dark)").matches?"night":"paper";if(t==="paper"||t==="sepia"||t==="night")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Hinge Times: your blogs, printed as a newspaper for Android foldables and tablets</title>
 <meta name="description" content="The Hinge Times is a free Android feed reader for foldable phones and tablets that prints your blogs and news sites as a calm newspaper. Two pages when your foldable is open or on a tablet, one when it's closed, with real page turns.">
@@ -17,7 +17,7 @@
 <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
 <link rel="preload" href="/fonts/tinos_regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/unifraktur.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/styles.css?v=4">
+<link rel="stylesheet" href="/styles.css?v=5">
 </head>
 <body>
 
@@ -35,6 +35,7 @@
         <button data-theme="paper" aria-pressed="true" aria-label="White paper" title="White"></button>
         <button data-theme="sepia" aria-pressed="false" aria-label="Sepia paper" title="Sepia"></button>
         <button data-theme="night" aria-pressed="false" aria-label="Black paper" title="Black"></button>
+        <button data-theme="auto" aria-pressed="false" aria-label="Automatic: follow this device" title="Auto"></button>
       </span>
     </nav>
   </div>
@@ -82,6 +83,7 @@
         <button class="chip" data-theme="paper" aria-pressed="true">White</button>
         <button class="chip" data-theme="sepia" aria-pressed="false">Sepia</button>
         <button class="chip" data-theme="night" aria-pressed="false">Black</button>
+        <button class="chip" data-theme="auto" aria-pressed="false">Auto</button>
       </span>
       <span class="seg" role="group" aria-label="Pictures">
         <button class="chip" data-tone="color" aria-pressed="true">Colour</button>
@@ -148,8 +150,8 @@
 
       <article class="card">
         <div class="anim a-themes" aria-hidden="true"><span class="sw p">Aa</span><span class="sw s">Aa</span><span class="sw n">Aa</span></div>
-        <h3>White, Sepia or Black</h3>
-        <p>White paper, warm newsprint or a black page for late reading, as in the app. The phone's bars follow the paper. This site has the same switch, top right.</p>
+        <h3>White, Sepia, Black or Auto</h3>
+        <p>White paper, warm newsprint or a black page for late reading, or Auto to follow your phone's light or dark mode. This site has the same switch, top right.</p>
       </article>
 
       <article class="card">
@@ -248,6 +250,6 @@
   <span><a href="https://github.com/imtrinity94/The-Hinge-Times/blob/main/docs/privacy-policy.md">Privacy</a> · Tinos and UnifrakturMaguntia under the <a href="/fonts/OFL-Tinos.txt">SIL Open Font Licence</a></span>
 </footer>
 
-<script src="/app.js?v=4"></script>
+<script src="/app.js?v=5"></script>
 </body>
 </html>
