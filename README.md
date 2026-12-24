@@ -16,7 +16,7 @@ Unfold the phone and the edition opens as a two-page spread, with the hinge as t
 - **Quiet pictures.** Images are shown in soft grayscale by default. You can switch to black and white, colour or no pictures, for all sources or for each source.
 - **One source at a time.** Tap **Read** next to a source to read only that site.
 - **Formatting kept.** Bold, italic, inline code, headings, lists, quotes and code blocks print as on the site, and bold-only paragraphs that blogs use as section titles become headings. Excerpt-only feeds can be read in full from the website, if you turn that on for the source.
-- **Your way to read.** Auto (follows the phone's light or dark mode), Paper, Sepia or Night; text size from 85% to 135%; Times, PT Serif, Crimson or PT Sans.
+- **Your way to read.** Auto (follows the phone's light or dark mode), Light, Dark or Sepia; text size from 85% to 135%; Times, PT Serif, Crimson or PT Sans.
 - **A real front page.** Masthead, date, a lead story, columns and In brief, scrolling like a broadsheet; tap a story to open the paper there.
 - **Pictures whole.** Never cropped; long-press one to view it full screen with zoom.
 - **Built for the fold.** Two pages when unfolded, one page when folded, and your place is kept as you switch.
@@ -74,7 +74,7 @@ The paper keeps the everyday things to a plain tap, and puts the extras behind a
 | **Update** | Fetches new stories from all your sources |
 | Chrome (or any app) → **Share** → **The Hinge Times** | Finds that site's feed and asks whether to subscribe |
 | **Sources** | Add, edit or remove sources; **Read** next to a source shows only that site; **Add several at once** takes a pasted list of addresses or an OPML file |
-| **Aa** | Auto (follows the phone's light or dark mode), Paper, Sepia or Night; text size; typeface; keep the screen on while reading; **★ Starred stories** at the bottom |
+| **Aa** | Auto (follows the phone's light or dark mode), Light, Dark or Sepia; text size; typeface; keep the screen on while reading; **★ Starred stories** at the bottom |
 | **★ Starred** (small, above the masthead) | Your starred stories, as their own little paper |
 | Back | From the pages to the front page; from one source's or the starred stories back to where you opened them |
 

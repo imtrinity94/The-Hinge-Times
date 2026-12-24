@@ -22,7 +22,7 @@ MADE FOR READING
 • Pictures in soft grey, black and white or colour, or no pictures at all, for every source or for each one.
 
 YOUR PAPER, YOUR WAY
-• Paper, Sepia or Night, or Auto to follow your phone's light or dark mode.
+• Light, Dark or Sepia, or Auto to follow your phone's light or dark mode.
 • Text size from 85% to 135%.
 • Four typefaces: Times, PT Serif, Crimson and PT Sans.
 
@@ -44,7 +44,7 @@ A tap always turns the page. Long-press a picture to see it full screen, a link 
 
 ## Release notes for the first release (max 500 characters)
 
-The first edition of The Hinge Times: your blogs and websites printed as a newspaper, with a two-page spread on foldables, a paper page turn, Paper, Sepia and Night themes, four typefaces and adjustable text size.
+The first edition of The Hinge Times: your blogs and websites printed as a newspaper, with a two-page spread on foldables, a paper page turn, Light, Dark and Sepia themes, four typefaces and adjustable text size.
 
 ## Category and contact
 
@@ -61,6 +61,6 @@ The first edition of The Hinge Times: your blogs and websites printed as a newsp
 | App icon | 512 × 512 PNG | `docs/play-store/icon-512.png` |
 | Feature graphic | 1024 × 500 PNG | `docs/play-store/feature-graphic.png` |
 | Phone screenshots | 2–8, 9:16 or 16:9, at least 1080 px on the short side for promotion | take on the cover screen |
-| 7-inch and 10-inch tablet screenshots | up to 8 each | take on the unfolded screen (two-page spread, Sepia, Night, Sources) |
+| 7-inch and 10-inch tablet screenshots | up to 8 each | take on the unfolded screen (two-page spread, Sepia, Dark, Sources) |
 
-Suggested screenshots: the two-page spread in Paper; a page turn in progress; the same spread in Sepia and in Night; the cover screen; Sources with the Read buttons; the Reading settings.
+Suggested screenshots: the two-page spread in Light; a page turn in progress; the same spread in Sepia and in Dark; the cover screen; Sources with the Read buttons; the Reading settings.

@@ -145,7 +145,7 @@ private fun Controls(
             }
         }
         Text(
-            "Auto follows your phone: Paper in light mode, Night in dark mode.",
+            "Auto follows your phone: Light in light mode, Dark in dark mode.",
             fontFamily = Tinos, fontStyle = FontStyle.Italic, fontSize = 14.sp, color = InkSoft,
         )
         Text(
@@ -247,7 +247,7 @@ private fun ThemeSwatch(theme: PaperTheme, selected: Boolean, onClick: () -> Uni
     }
 }
 
-/** Auto: half Paper, half Night, with the lettering changing colour where they meet. */
+/** Auto: half Light, half Dark, with the lettering changing colour where they meet. */
 @Composable
 private fun AutoSwatch(selected: Boolean, onClick: () -> Unit, modifier: Modifier) {
     val day = paletteFor(PaperTheme.PAPER)

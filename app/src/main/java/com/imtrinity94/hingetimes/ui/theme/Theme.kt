@@ -20,14 +20,14 @@ import com.imtrinity94.hingetimes.data.PictureTone
 
 /** The paper the edition is printed on. */
 enum class PaperTheme(val label: String) {
-    /** Follows the phone: Paper in light mode, Night in dark mode. Sepia is only ever chosen by hand. */
+    /** Follows the phone: Light in light mode, Dark in dark mode. Sepia is only ever chosen by hand. */
     AUTO("Auto"),
-    PAPER("Paper"),
+    PAPER("Light"),
+    NIGHT("Dark"),
     SEPIA("Sepia"),
-    NIGHT("Night"),
     ;
 
-    /** The paper to print on now: Auto becomes Paper or Night, every other choice stays as it is. */
+    /** The paper to print on now: Auto becomes Light or Dark, every other choice stays as it is. */
     fun resolve(systemDark: Boolean): PaperTheme = if (this == AUTO) (if (systemDark) NIGHT else PAPER) else this
 }
 
