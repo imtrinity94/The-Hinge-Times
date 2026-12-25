@@ -2,6 +2,12 @@
 
 All notable changes to The Hinge Times. Newest first.
 
+## 0.13.0 — 2026-12-25
+
+- Profiles: group your sources (Tech, Work, My blog) under Sources → Profiles, then switch between them at the top of the front page. **All** shows everything. A source can be in more than one profile, each profile keeps its own place until the next update, and the paper opens on the one you used last.
+- Pictures load ahead: while you read, the pictures for the next 12 pages are downloaded, so they are there when you turn the page. The first pictures of the newest stories are fetched while you're on the front page.
+- Pictures already downloaded are reused, even when a site asks for them to be fetched again each time.
+
 ## 0.12.0 — 2026-12-24
 
 - Aa → Paper now has four choices: Auto, Light, Dark and Sepia. Auto follows the phone's light or dark mode, and changes while the app is open. Light, Dark and Sepia are picked by hand and stay as you set them. Auto is used until you pick one.

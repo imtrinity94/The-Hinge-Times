@@ -12,6 +12,16 @@ data class Feed(
     val fullText: Boolean = false,
 )
 
+/**
+ * A named group of sources (Tech, Work, My blog), to read just those. A source can be in several profiles or none.
+ * [feeds] holds feed addresses.
+ */
+data class Profile(
+    val id: String,
+    val name: String,
+    val feeds: Set<String>,
+)
+
 /** Inline formatting inside a paragraph, as character offsets into its text. */
 /** [url] is set for links, so they can be opened from the page. */
 data class Span(val start: Int, val end: Int, val style: Int, val url: String? = null) {

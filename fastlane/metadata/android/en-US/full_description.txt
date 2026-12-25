@@ -15,6 +15,7 @@ YOUR PAPER, YOUR WAY
 YOUR SOURCES
 • Paste any blog or website address; the app finds its RSS or Atom feed.
 • Read today's edition from all your sources, or tap Read to open just one.
+• Group sources into profiles, such as Tech or Work, and switch with one tap.
 • Rename a source, change its address or its picture style at any time.
 
 BUILT FOR FOLDABLES

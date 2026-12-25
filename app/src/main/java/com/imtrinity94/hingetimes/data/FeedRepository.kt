@@ -32,6 +32,7 @@ class FeedRepository(context: Context) {
     private val feedsFile = File(context.filesDir, "feeds.json")
     private val articlesFile = File(context.filesDir, "articles.json")
     private val starredFile = File(context.filesDir, "starred.json")
+    private val profilesFile = File(context.filesDir, "profiles.json")
 
     /** Feeds whose body text is shorter than this get the full article fetched from the website. */
     private val shortBodyChars = 900
@@ -62,6 +63,21 @@ class FeedRepository(context: Context) {
             )
         }
         feedsFile.writeText(arr.toString())
+    }
+
+    fun loadProfiles(): List<Profile> = runCatching {
+        val arr = JSONArray(profilesFile.readText())
+        (0 until arr.length()).map {
+            val o = arr.getJSONObject(it)
+            val urls = o.getJSONArray("feeds")
+            Profile(o.getString("id"), o.getString("name"), (0 until urls.length()).map(urls::getString).toSet())
+        }
+    }.getOrDefault(emptyList())
+
+    fun saveProfiles(profiles: List<Profile>) {
+        val arr = JSONArray()
+        profiles.forEach { arr.put(JSONObject().put("id", it.id).put("name", it.name).put("feeds", JSONArray(it.feeds.toList()))) }
+        profilesFile.writeText(arr.toString())
     }
 
     fun loadArticles(): List<Article> = runCatching {

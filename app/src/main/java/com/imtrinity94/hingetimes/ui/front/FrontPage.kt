@@ -2,6 +2,7 @@ package com.imtrinity94.hingetimes.ui.front
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -17,6 +18,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
@@ -43,12 +46,14 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.imtrinity94.hingetimes.data.Article
+import com.imtrinity94.hingetimes.data.Profile
 import com.imtrinity94.hingetimes.ui.theme.BodyFont
 import com.imtrinity94.hingetimes.ui.theme.Ink
 import com.imtrinity94.hingetimes.ui.theme.InkSoft
@@ -85,6 +90,10 @@ fun FrontPage(
     onReadAll: () -> Unit,
     starredCount: Int = 0,
     onOpenStarred: () -> Unit = {},
+    profiles: List<Profile> = emptyList(),
+    /** The profile being read; null = all sources. */
+    profile: String? = null,
+    onProfile: (String?) -> Unit = {},
 ) {
     val family = familyFor(font)
     val k = textScale * opticalScale(font)
@@ -96,6 +105,14 @@ fun FrontPage(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Masthead(wide, sourceNames, totalStories, updatedAt, refreshing, onRefresh, onOpenSources, onOpenSettings, starredCount, onOpenStarred)
+            if (profiles.isNotEmpty()) ProfileTabs(profiles, profile, onProfile)
+            if (edition.count == 0) {
+                Text(
+                    "No stories in this profile yet. Choose its sources under Sources.",
+                    fontFamily = Tinos, fontStyle = FontStyle.Italic, fontSize = 16.sp, color = InkSoft,
+                    textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 40.dp),
+                )
+            }
             val lead = edition.lead
             if (lead != null) {
                 if (wide) WideLead(lead, edition.side, family, k, onOpen) else NarrowStory(lead, family, k, true, onOpen)
@@ -133,7 +150,7 @@ fun FrontPage(
                     Brief(edition.brief, family, k, onOpen)
                 }
             }
-            Box(
+            if (edition.count > 0) Box(
                 Modifier.fillMaxWidth().background(Ink).clickable(role = Role.Button, onClick = onReadAll).padding(10.dp),
                 contentAlignment = Alignment.Center,
             ) {
@@ -196,6 +213,30 @@ private fun Masthead(
             Small(listOf(edition, "$totalStories stories").filter { it.isNotBlank() }.joinToString(" · "), Modifier, end = true)
         }
         HorizontalDivider(color = Ink, thickness = 3.dp)
+    }
+}
+
+/** The quick switch between profiles: All, then each one. Scrolls sideways when there are many. */
+@Composable
+private fun ProfileTabs(profiles: List<Profile>, selected: String?, onSelect: (String?) -> Unit) {
+    Column {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup()) {
+            (listOf<Pair<String?, String>>(null to "All") + profiles.map { it.id to it.name }).forEach { (id, name) ->
+                val on = id == selected
+                Box(
+                    Modifier.heightIn(min = 48.dp).selectable(selected = on, onClick = { onSelect(id) }, role = Role.Tab).padding(horizontal = 12.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        name, fontFamily = Tinos, fontSize = 16.sp, maxLines = 1, softWrap = false,
+                        fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
+                        textDecoration = if (on) TextDecoration.Underline else null,
+                        color = if (on) Ink else InkSoft,
+                    )
+                }
+            }
+        }
+        HorizontalDivider(color = Rule)
     }
 }
 

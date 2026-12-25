@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.window.layout.FoldingFeature
 import androidx.window.layout.WindowInfoTracker
+import com.imtrinity94.hingetimes.ui.reader.PreloadStories
 import com.imtrinity94.hingetimes.ui.reader.ReaderScreen
 import com.imtrinity94.hingetimes.ui.sources.SourcesScreen
 import com.imtrinity94.hingetimes.ui.theme.HingeTimesTheme
@@ -132,8 +133,14 @@ private fun App(vm: AppViewModel, reading: ReadingSettings, foldIsVertical: Bool
     val jumpTo by vm.jumpTo.collectAsStateWithLifecycle()
     val unfoldTip by vm.unfoldTip.collectAsStateWithLifecycle()
     val feedTones = remember(feeds) { feeds.mapNotNull { f -> f.tone?.let { f.feedUrl to it } }.toMap() }
-    val edition = remember(articles) { articles.take(60) }
-    val shown = remember(articles, onlySource, starred) {
+    val profiles by vm.profiles.collectAsStateWithLifecycle()
+    val profileId by vm.profile.collectAsStateWithLifecycle()
+    val profile = profiles.firstOrNull { it.id == profileId }
+    val edition = remember(articles, profile) { articles.filter { profile == null || it.feedUrl in profile.feeds }.take(60) }
+    PreloadStories(edition, toneFor = { url -> feedTones[url] ?: tone })
+    // A profile without stories still has its front page, so there is always a way to switch.
+    val hasFront = edition.isNotEmpty() || (profile != null && articles.isNotEmpty())
+    val shown = remember(articles, edition, onlySource, starred) {
         val only = onlySource
         when (only) {
             null -> edition
@@ -228,12 +235,18 @@ private fun App(vm: AppViewModel, reading: ReadingSettings, foldIsVertical: Bool
                         bulk = bulk,
                         onBulk = vm::addBulk,
                         onBulkReset = vm::resetBulk,
+                        profiles = profiles,
+                        onSaveProfile = vm::saveProfile,
+                        onDeleteProfile = vm::deleteProfile,
                     )
                 }
-                screen == "front" && edition.isNotEmpty() -> {
+                screen == "front" && hasFront -> {
                     FrontPage(
                         edition = front,
-                        sourceNames = feeds.map { it.title },
+                        sourceNames = feeds.filter { profile == null || it.feedUrl in profile.feeds }.map { it.title },
+                        profiles = profiles,
+                        profile = profile?.id,
+                        onProfile = vm::selectProfile,
                         totalStories = edition.size,
                         updatedAt = updatedAt,
                         refreshing = refreshing,
@@ -261,7 +274,7 @@ private fun App(vm: AppViewModel, reading: ReadingSettings, foldIsVertical: Bool
                     // back from the full paper returns to the front page.
                     BackHandler(enabled = onlySource != null && onlySource != STARRED) { vm.showAll(); open("sources") }
                     BackHandler(enabled = onlySource == STARRED) { vm.showAll(); open(starredFrom) }
-                    BackHandler(enabled = onlySource == null && edition.isNotEmpty()) { open("front") }
+                    BackHandler(enabled = onlySource == null && hasFront) { open("front") }
                     ReaderScreen(
                         articles = shown,
                         hasFeeds = feeds.isNotEmpty(),
@@ -269,6 +282,7 @@ private fun App(vm: AppViewModel, reading: ReadingSettings, foldIsVertical: Bool
                         defaultTone = tone,
                         feedTones = feedTones,
                         onlySource = onlyTitle,
+                        profileName = profile?.name,
                         spread = spread,
                         page = page,
                         onPageChange = vm::setPage,

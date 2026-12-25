@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.sp
 import com.imtrinity94.hingetimes.DiscoverState
 import com.imtrinity94.hingetimes.data.Feed
 import com.imtrinity94.hingetimes.data.PictureTone
+import com.imtrinity94.hingetimes.data.Profile
 import com.imtrinity94.hingetimes.ui.theme.Ink
 import com.imtrinity94.hingetimes.ui.theme.InkSoft
 import com.imtrinity94.hingetimes.ui.theme.Masthead
@@ -82,7 +83,12 @@ fun SourcesScreen(
     bulk: BulkState,
     onBulk: (String) -> Unit,
     onBulkReset: () -> Unit,
+    profiles: List<Profile> = emptyList(),
+    /** Id (null for a new profile), name and the feed addresses in it. */
+    onSaveProfile: (String?, String, Set<String>) -> Unit = { _, _, _ -> },
+    onDeleteProfile: (String) -> Unit = {},
 ) {
+    val profileList = @Composable { ProfileList(profiles, feeds, onSaveProfile, onDeleteProfile) }
     Column(Modifier.fillMaxSize()) {
         Row(
             Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 4.dp),
@@ -96,7 +102,7 @@ fun SourcesScreen(
         if (spread) {
             Row(Modifier.fillMaxSize()) {
                 Box(Modifier.weight(1f).fillMaxSize()) {
-                    SourceList(feeds, tone, onUnsubscribe, onUpdate, onRead, onReadOnly)
+                    SourceList(feeds, tone, profiles, profileList, onUnsubscribe, onUpdate, onRead, onReadOnly)
                 }
                 VerticalDivider(color = Rule, modifier = Modifier.padding(vertical = 24.dp))
                 Box(Modifier.weight(1f).fillMaxSize()) {
@@ -105,7 +111,7 @@ fun SourcesScreen(
             }
         } else {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                SourceList(feeds, tone, onUnsubscribe, onUpdate, onRead, onReadOnly, scroll = false)
+                SourceList(feeds, tone, profiles, profileList, onUnsubscribe, onUpdate, onRead, onReadOnly, scroll = false)
                 HorizontalDivider(color = Ink, modifier = Modifier.padding(horizontal = 24.dp))
                 AddSource(discover, tone, onDiscover, onSubscribe, onTone, bulk, onBulk, onBulkReset, scroll = false)
             }
@@ -117,6 +123,8 @@ fun SourcesScreen(
 private fun SourceList(
     feeds: List<Feed>,
     defaultTone: PictureTone,
+    profiles: List<Profile>,
+    profileList: @Composable () -> Unit,
     onUnsubscribe: (Feed) -> Unit,
     onUpdate: (Feed, String, String, PictureTone?, Boolean) -> Unit,
     onRead: () -> Unit,
@@ -157,6 +165,7 @@ private fun SourceList(
                         val notes = listOfNotNull(
                             f.tone?.let { "Pictures: ${it.label.lowercase()}" },
                             if (f.fullText) "Full articles" else null,
+                            profiles.filter { f.feedUrl in it.feeds }.joinToString(", ") { it.name }.ifBlank { null },
                         )
                         if (notes.isNotEmpty()) {
                             Text(notes.joinToString(" · "), fontFamily = Tinos, fontStyle = FontStyle.Italic, fontSize = 12.sp, color = InkSoft)
@@ -173,7 +182,118 @@ private fun SourceList(
             onClick = onRead, enabled = feeds.isNotEmpty(), shape = square,
             colors = ButtonDefaults.buttonColors(containerColor = Ink, contentColor = Paper),
             modifier = Modifier.fillMaxWidth().height(52.dp),
-        ) { Text("Read today's edition (all sources)", fontFamily = Tinos, fontSize = 16.sp) }
+        ) { Text("Read today's edition", fontFamily = Tinos, fontSize = 16.sp) }
+        if (feeds.isNotEmpty()) {
+            Spacer(Modifier.height(10.dp))
+            profileList()
+        }
+    }
+}
+
+/** Profiles: named groups of sources, switched between on the front page. */
+@Composable
+private fun ProfileList(
+    profiles: List<Profile>,
+    feeds: List<Feed>,
+    onSave: (String?, String, Set<String>) -> Unit,
+    onDelete: (String) -> Unit,
+) {
+    // The id of the profile being edited; NEW_PROFILE while adding one.
+    var editing by rememberSaveable { mutableStateOf<String?>(null) }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Profiles", fontFamily = Tinos, fontWeight = FontWeight.Bold, fontSize = 22.sp, color = Ink)
+        HorizontalDivider(color = Ink, thickness = 2.dp)
+        Text(
+            "Group sources, such as Tech, Work or My blog, and switch between them at the top of the front page. All shows everything.",
+            fontFamily = Tinos, fontStyle = FontStyle.Italic, fontSize = 14.sp, color = InkSoft,
+        )
+        profiles.forEach { p ->
+            if (editing == p.id) {
+                EditProfile(
+                    profile = p, feeds = feeds,
+                    onSave = { name, urls -> onSave(p.id, name, urls); editing = null },
+                    onDelete = { onDelete(p.id); editing = null },
+                    onCancel = { editing = null },
+                )
+            } else {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(p.name, fontFamily = Tinos, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            feeds.filter { it.feedUrl in p.feeds }.joinToString(", ") { it.title }.ifBlank { "No sources yet" },
+                            fontFamily = Tinos, fontSize = 13.sp, color = InkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    SmallAction("Edit") { editing = p.id }
+                }
+            }
+            HorizontalDivider(color = Rule)
+        }
+        if (editing == NEW_PROFILE) {
+            EditProfile(
+                profile = null, feeds = feeds,
+                onSave = { name, urls -> onSave(null, name, urls); editing = null },
+                onDelete = null,
+                onCancel = { editing = null },
+            )
+        } else {
+            OutlinedButton(onClick = { editing = NEW_PROFILE }, shape = square, border = BorderStroke(1.dp, Ink)) {
+                Text("New profile", fontFamily = Tinos, color = Ink)
+            }
+        }
+    }
+}
+
+private const val NEW_PROFILE = "new"
+
+@Composable
+private fun EditProfile(
+    profile: Profile?,
+    feeds: List<Feed>,
+    onSave: (String, Set<String>) -> Unit,
+    onDelete: (() -> Unit)?,
+    onCancel: () -> Unit,
+) {
+    var name by rememberSaveable(profile?.id) { mutableStateOf(profile?.name.orEmpty()) }
+    // A list, because it has to survive folding and unfolding.
+    var chosen by rememberSaveable(profile?.id) { mutableStateOf(ArrayList(profile?.feeds.orEmpty())) }
+    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedTextField(
+            value = name, onValueChange = { name = it.take(30) }, singleLine = true, shape = square,
+            colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Ink, unfocusedBorderColor = Ink, focusedLabelColor = Ink, cursorColor = Ink),
+            label = { Text("Profile name", fontFamily = Tinos) }, modifier = Modifier.fillMaxWidth(),
+        )
+        Text("Sources in this profile", fontFamily = Tinos, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Ink)
+        feeds.forEach { f ->
+            val on = f.feedUrl in chosen
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(
+                    value = on,
+                    onValueChange = { add -> chosen = ArrayList(if (add) chosen + f.feedUrl else chosen - f.feedUrl) },
+                    role = Role.Checkbox,
+                ),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Checkbox(checked = on, onCheckedChange = null, colors = CheckboxDefaults.colors(checkedColor = Ink, checkmarkColor = Paper))
+                Spacer(Modifier.width(8.dp))
+                Text(f.title, fontFamily = Tinos, fontSize = 16.sp, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(
+                onClick = { onSave(name, chosen.toSet()) }, enabled = name.isNotBlank() && chosen.isNotEmpty(), shape = square,
+                colors = ButtonDefaults.buttonColors(containerColor = Ink, contentColor = Paper),
+            ) { Text("Save", fontFamily = Tinos) }
+            OutlinedButton(onClick = onCancel, shape = square, border = BorderStroke(1.dp, Ink)) {
+                Text("Cancel", fontFamily = Tinos, color = Ink)
+            }
+            if (onDelete != null) {
+                Spacer(Modifier.weight(1f))
+                TextButton(onClick = onDelete, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text("Delete", fontFamily = Tinos, color = Ink)
+                }
+            }
+        }
     }
 }
 

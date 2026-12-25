@@ -10,6 +10,7 @@ import com.imtrinity94.hingetimes.data.Discovered
 import com.imtrinity94.hingetimes.data.Feed
 import com.imtrinity94.hingetimes.data.FeedRepository
 import com.imtrinity94.hingetimes.data.PictureTone
+import com.imtrinity94.hingetimes.data.Profile
 import com.imtrinity94.hingetimes.ui.theme.BodyFont
 import com.imtrinity94.hingetimes.ui.theme.PaperTheme
 import kotlinx.coroutines.Dispatchers
@@ -113,6 +114,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun openArticle(id: String) {
         showAll()
+        showInProfile(id)
         _jumpTo.value = id
     }
 
@@ -142,6 +144,59 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val onlySource: StateFlow<String?> = _onlySource.asStateFlow()
     private var mainEditionPage = 0
 
+    /** The reader's groups of sources, and the one being read (its id; null = all sources). */
+    private val _profiles = MutableStateFlow<List<Profile>>(emptyList())
+    val profiles: StateFlow<List<Profile>> = _profiles.asStateFlow()
+    private val _profile = MutableStateFlow(prefs.getString("profile", null))
+    val profile: StateFlow<String?> = _profile.asStateFlow()
+
+    /** The page reached in each profile's edition, until the next update brings new stories. */
+    private val profilePages = HashMap<String?, Int>()
+
+    /** Switches the paper to one profile, or to all sources with null. Each keeps its own place. */
+    fun selectProfile(id: String?) {
+        showAll()
+        if (id == _profile.value) return
+        profilePages[_profile.value] = _page.value
+        _profile.value = id
+        prefs.edit().putString("profile", id).apply()
+        setPage(profilePages[id] ?: 0)
+    }
+
+    /** A story asked for from outside the paper may not be in the profile being read: then show all sources. */
+    private fun showInProfile(articleId: String) {
+        val current = _profiles.value.firstOrNull { it.id == _profile.value } ?: return
+        val article = _articles.value.firstOrNull { it.id == articleId } ?: return
+        if (article.feedUrl !in current.feeds) selectProfile(null)
+    }
+
+    /** Adds a profile ([id] null) or changes one. */
+    fun saveProfile(id: String?, name: String, feeds: Set<String>) {
+        val clean = name.trim()
+        if (clean.isEmpty()) return
+        val cur = _profiles.value
+        storeProfiles(
+            if (id == null) cur + Profile(java.util.UUID.randomUUID().toString(), clean, feeds)
+            else cur.map { if (it.id == id) it.copy(name = clean, feeds = feeds) else it }
+        )
+        // The stories in it changed, so an old place in it no longer means anything.
+        profilePages.remove(id)
+        if (id != null && id == _profile.value) { showAll(); setPage(0) }
+    }
+
+    /** Removes the profile only; its sources stay. */
+    fun deleteProfile(id: String) {
+        if (_profile.value == id) selectProfile(null)
+        profilePages.remove(id)
+        storeProfiles(_profiles.value.filterNot { it.id == id })
+    }
+
+    private fun storeProfiles(list: List<Profile>) {
+        if (list == _profiles.value) return
+        _profiles.value = list
+        viewModelScope.launch(Dispatchers.IO) { repo.saveProfiles(list) }
+    }
+
     /** Stories the reader starred, newest star first. */
     private val _starred = MutableStateFlow<List<Article>>(emptyList())
     val starred: StateFlow<List<Article>> = _starred.asStateFlow()
@@ -150,8 +205,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             val (f, a) = withContext(Dispatchers.IO) { repo.loadFeeds() to repo.loadArticles() }
             _starred.value = withContext(Dispatchers.IO) { repo.loadStarred() }
+            _profiles.value = withContext(Dispatchers.IO) { repo.loadProfiles() }
+            if (_profiles.value.none { it.id == _profile.value }) _profile.value = null
             _feeds.value = f
             _articles.value = a
+            _jumpTo.value?.let(::showInProfile)
             if (f.isNotEmpty()) refresh()
         }
     }
@@ -206,7 +264,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 if (list.isNotEmpty()) {
                     val changed = list.map { it.id } != _articles.value.map { it.id }
                     _articles.value = list
-                    if (changed) setPage(0)
+                    if (changed) { profilePages.clear(); setPage(0) }
                     withContext(Dispatchers.IO) { repo.saveArticles(list) }
                     _updatedAt.value = System.currentTimeMillis()
                     prefs.edit().putLong("updatedAt", _updatedAt.value).apply()
@@ -258,6 +316,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         _feeds.value = list
         _discover.value = DiscoverState.Idle
         viewModelScope.launch(Dispatchers.IO) { repo.saveFeeds(list) }
+        // A new source is in no profile yet, so show all sources or it would seem to be missing.
+        selectProfile(null)
         refresh()
     }
 
@@ -293,6 +353,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 val list = _feeds.value + fresh
                 _feeds.value = list
                 withContext(Dispatchers.IO) { repo.saveFeeds(list) }
+                selectProfile(null)
                 refresh()
             }
             _bulk.value = BulkState.Done(fresh.map { it.title }, already, failed)
@@ -321,6 +382,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             repo.saveFeeds(list)
             repo.saveArticles(arts)
         }
+        if (urlChanged) storeProfiles(_profiles.value.map { p -> if (old.feedUrl in p.feeds) p.copy(feeds = p.feeds - old.feedUrl + newUrl) else p })
         if (urlChanged && _onlySource.value == old.feedUrl) _onlySource.value = newUrl
         if (urlChanged || fullText != old.fullText) refresh()
     }
@@ -330,6 +392,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         _feeds.value = list
         val remaining = _articles.value.filterNot { it.feedUrl == feed.feedUrl }
         _articles.value = remaining
+        storeProfiles(_profiles.value.map { it.copy(feeds = it.feeds - feed.feedUrl) })
         if (_onlySource.value == feed.feedUrl) _onlySource.value = null
         setPage(0)
         viewModelScope.launch(Dispatchers.IO) {

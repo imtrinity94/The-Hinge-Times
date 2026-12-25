@@ -78,6 +78,8 @@ fun ReaderScreen(
     starredIds: Set<String> = emptySet(),
     onToggleStar: (Article) -> Unit = {},
     starredView: Boolean = false,
+    /** The profile being read, or null for all sources. */
+    profileName: String? = null,
 ) {
     val context = LocalContext.current
     val reduceMotion = remember {
@@ -130,7 +132,7 @@ fun ReaderScreen(
                     if (starredView) "Your starred stories" else "Reading only $onlySource", fontFamily = Tinos, fontStyle = FontStyle.Italic, fontSize = 14.sp, color = InkSoft,
                     maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
                 )
-                HeaderAction(if (starredView) "Back to the paper" else "All sources", enabled = true, onClick = onShowAll)
+                HeaderAction("Back to the paper", enabled = true, onClick = onShowAll)
             }
             HorizontalDivider(color = Ink, thickness = 1.dp)
         }
@@ -158,6 +160,7 @@ fun ReaderScreen(
                     endNote = when {
                         starredView -> "That's all your starred stories."
                         onlySource != null -> "That's all from $onlySource for now."
+                        profileName != null -> "That's the end of today's $profileName."
                         else -> "That's the end of today's edition."
                     },
                     jumpTo = jumpTo, onJumped = onJumped,
@@ -221,6 +224,7 @@ private fun Edition(
                     onJumped()
                 }
             }
+            PreloadPages(list, metrics, page.coerceIn(0, count - 1), spread)
             BookView(
                 pageCount = count,
                 spread = spread,

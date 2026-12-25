@@ -15,6 +15,8 @@ Unfold the phone and the edition opens as a two-page spread, with the hinge as t
 - **Set like a newspaper.** White paper, a Times New Roman–style serif ([Tinos](https://fonts.google.com/specimen/Tinos)), justified and hyphenated columns, one story per page.
 - **Quiet pictures.** Images are shown in soft grayscale by default. You can switch to black and white, colour or no pictures, for all sources or for each source.
 - **One source at a time.** Tap **Read** next to a source to read only that site.
+- **Profiles.** Group sources, such as Tech, Work or My blog, and switch between them at the top of the front page; All shows everything.
+- **Pictures ready before you turn.** The next pages' pictures load while you read.
 - **Formatting kept.** Bold, italic, inline code, headings, lists, quotes and code blocks print as on the site, and bold-only paragraphs that blogs use as section titles become headings. Excerpt-only feeds can be read in full from the website, if you turn that on for the source.
 - **Your way to read.** Auto (follows the phone's light or dark mode), Light, Dark or Sepia; text size from 85% to 135%; Times, PT Serif, Crimson or PT Sans.
 - **A real front page.** Masthead, date, a lead story, columns and In brief, scrolling like a broadsheet; tap a story to open the paper there.
@@ -71,6 +73,7 @@ The paper keeps the everyday things to a plain tap, and puts the extras behind a
 |---|---|
 | Front page | Today's edition as a broadsheet. Tap a story to open the paper at that story. Scroll to the bottom for **Read today's paper from page one** |
 | The masthead (*The Hinge Times*) | Opens **Sources** |
+| **All** and your profiles (under the masthead) | Switches the paper to one group of sources, or back to everything. Make profiles under **Sources → Profiles** |
 | **Update** | Fetches new stories from all your sources |
 | Chrome (or any app) → **Share** → **The Hinge Times** | Finds that site's feed and asks whether to subscribe |
 | **Sources** | Add, edit or remove sources; **Read** next to a source shows only that site; **Add several at once** takes a pasted list of addresses or an OPML file |
