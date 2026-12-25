@@ -173,6 +173,7 @@ h1 { font-size: clamp(36px, 4.6vw, 58px); line-height: 1.08; margin: 0 0 20px; f
 .section-title { text-align: center; font-size: 13px; letter-spacing: .22em; text-transform: uppercase; font-weight: 400; margin: 0 0 34px; display: flex; align-items: center; gap: 18px; }
 .section-title::before, .section-title::after { content: ""; flex: 1; border-top: 3px double var(--ink); }
 .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border-top: 1px solid var(--rule); border-left: 1px solid var(--rule); }
+.card:last-child:nth-child(3n+1) { grid-column: 1 / -1; }   /* no empty cells at the end */
 .card { padding: 22px 24px 24px; border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
 .card h3 { font-size: 21px; line-height: 1.2; margin: 14px 0 6px; }
 .card p { font-size: 16px; color: var(--body); margin: 0; line-height: 1.55; }
@@ -288,6 +289,7 @@ dd { margin: 0; color: var(--body); }
 @media (max-width: 960px) {
   .hero { grid-template-columns: 1fr; padding-top: 36px; }
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .card:last-child:nth-child(3n+1) { grid-column: auto; }
   .read-grid { grid-template-columns: 1fr; }
   .read-grid > div { padding: 0 0 18px; }
   .read-grid > div + div { border-left: 0; border-top: 1px solid var(--rule); padding-top: 18px; }
