@@ -15,6 +15,7 @@ import android.os.Bundle
 import androidx.compose.ui.Alignment
 import com.imtrinity94.hingetimes.ui.front.FrontPage
 import com.imtrinity94.hingetimes.ui.front.FrontPicker
+import com.imtrinity94.hingetimes.ui.front.NewStoriesNotice
 import com.imtrinity94.hingetimes.ui.front.UnfoldPrompt
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -153,6 +154,10 @@ private fun App(vm: AppViewModel, reading: ReadingSettings, foldIsVertical: Bool
     // "front" (the front page), "reader" (the paged paper), "sources", "settings".
     var screen by rememberSaveable { mutableStateOf("front") }
     var mainScreen by rememberSaveable { mutableStateOf("front") }
+    val waiting by vm.waiting.collectAsStateWithLifecycle()
+    // The update whose notice was closed (or timed out) over the pages; the front page still offers it.
+    var noticeClosedFor by rememberSaveable { mutableLongStateOf(0L) }
+    LaunchedEffect(mainScreen) { vm.setReaderOpen(mainScreen == "reader") }
     fun open(to: String) {
         if (to == "front" || to == "reader") mainScreen = to
         screen = to
@@ -194,6 +199,7 @@ private fun App(vm: AppViewModel, reading: ReadingSettings, foldIsVertical: Bool
                 awaitPointerEventScope {
                     while (true) {
                         awaitPointerEvent(PointerEventPass.Initial)
+                        vm.noteTouch()
                         val now = System.currentTimeMillis()
                         if (now - lastTouch > 5_000L) lastTouch = now
                     }
@@ -230,7 +236,7 @@ private fun App(vm: AppViewModel, reading: ReadingSettings, foldIsVertical: Bool
                         onUnsubscribe = vm::unsubscribe,
                         onUpdate = vm::updateFeed,
                         onTone = vm::setTone,
-                        onRead = { vm.resetDiscover(); vm.showAll(); open("front") },
+                        onRead = { vm.resetDiscover(); vm.showAll(); vm.showWaiting(); open("front") },
                         onReadOnly = { f -> vm.resetDiscover(); vm.readOnly(f); open("reader") },
                         bulk = bulk,
                         onBulk = vm::addBulk,
@@ -260,7 +266,7 @@ private fun App(vm: AppViewModel, reading: ReadingSettings, foldIsVertical: Bool
                         starredCount = starred.size,
                         onOpenStarred = { starredFrom = "front"; vm.readStarred(); open("reader") },
                     )
-                    if (isFoldable && !spread && unfoldTip) {
+                    if (isFoldable && !spread && unfoldTip && (waiting?.fresh ?: 0) == 0) {
                         UnfoldPrompt(
                             reduceMotion = reduceMotion,
                             onNotNow = vm::unfoldNotNow,
@@ -301,6 +307,19 @@ private fun App(vm: AppViewModel, reading: ReadingSettings, foldIsVertical: Bool
                         onToggleStar = vm::toggleStar,
                         starredView = onlySource == STARRED,
                     )
+                }
+            }
+            // Laid over the page, never beside it: taking space from the page would re-set it under the reader.
+            waiting?.takeIf { it.fresh > 0 && paperOpen }?.let { w ->
+                val overPages = screen == "reader"
+                if (!overPages || noticeClosedFor != w.fetchedAt) {
+                    NewStoriesNotice(
+                        count = w.fresh,
+                        onShow = { vm.showWaiting(); open("front") },
+                        onClose = if (overPages) ({ noticeClosedFor = w.fetchedAt }) else null,
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                    )
+                    if (overPages) LaunchedEffect(w.fetchedAt) { delay(10_000); noticeClosedFor = w.fetchedAt }
                 }
             }
         }

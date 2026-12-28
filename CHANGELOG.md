@@ -2,6 +2,13 @@
 
 All notable changes to The Hinge Times. Newest first.
 
+## 0.14.0 — 2026-12-28
+
+- An update never closes the story you're reading. New stories wait, and a small notice at the bottom says how many there are; tap **Show** to bring them in. Over the pages the notice goes away by itself after 10 seconds, and it stays on the front page until you want it.
+- When you open the app and haven't touched the screen yet, the front page still updates by itself.
+- A source that can't be reached during an update keeps the stories it already had, instead of dropping out of the paper.
+- Tapping Update when there's nothing new now says so.
+
 ## 0.13.0 — 2026-12-25
 
 - Profiles: group your sources (Tech, Work, My blog) under Sources → Profiles, then switch between them at the top of the front page. **All** shows everything. A source can be in more than one profile, each profile keeps its own place until the next update, and the paper opens on the one you used last.

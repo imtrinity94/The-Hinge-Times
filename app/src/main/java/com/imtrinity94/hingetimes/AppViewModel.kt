@@ -35,6 +35,9 @@ data class ReadingSettings(
 /** Value of the reader filter that means "the starred stories" rather than one source. */
 const val STARRED = "starred:"
 
+/** A fetched edition waiting for the reader. [fresh] is how many of its stories the open edition doesn't have. */
+data class Waiting(val articles: List<Article>, val fetchedAt: Long, val fresh: Int)
+
 sealed interface BulkState {
     data object Idle : BulkState
     data class Working(val done: Int, val total: Int) : BulkState
@@ -61,6 +64,47 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _refreshing = MutableStateFlow(false)
     val refreshing: StateFlow<Boolean> = _refreshing.asStateFlow()
+
+    /**
+     * New stories are never put under the reader's eyes: while a story is open they wait here, and a small
+     * notice offers them. The paper only changes when the reader asks for it.
+     */
+    private val _waiting = MutableStateFlow<Waiting?>(null)
+    val waiting: StateFlow<Waiting?> = _waiting.asStateFlow()
+
+    /** True while the pages are open, also behind Sources or Settings. */
+    private var readerOpen = false
+    private var touchedAt = 0L
+
+    fun noteTouch() { touchedAt = System.currentTimeMillis() }
+
+    fun setReaderOpen(open: Boolean) {
+        readerOpen = open
+        // Small corrections to stories already in the paper need no notice; they go in once the pages are closed.
+        if (!open) _waiting.value?.takeIf { it.fresh == 0 }?.let(::print)
+    }
+
+    /** Puts the waiting stories in the paper, starting from its first page. */
+    fun showWaiting() {
+        val w = _waiting.value ?: return
+        showAll()
+        print(w)
+    }
+
+    /** Makes a fetched edition the current one. */
+    private fun print(w: Waiting) {
+        val sameStories = w.articles.map { it.id } == _articles.value.map { it.id }
+        _waiting.value = null
+        _articles.value = w.articles
+        if (!sameStories) {
+            profilePages.clear()
+            mainEditionPage = 0
+            setPage(0)
+        }
+        _updatedAt.value = w.fetchedAt
+        prefs.edit().putLong("updatedAt", w.fetchedAt).apply()
+        viewModelScope.launch(Dispatchers.IO) { repo.saveArticles(w.articles) }
+    }
 
     private val _message = MutableStateFlow<String?>(null)
     val message: StateFlow<String?> = _message.asStateFlow()
@@ -210,7 +254,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             _feeds.value = f
             _articles.value = a
             _jumpTo.value?.let(::showInProfile)
-            if (f.isNotEmpty()) refresh()
+            if (f.isNotEmpty()) refresh(asked = false)
         }
     }
 
@@ -255,19 +299,29 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun clearMessage() { _message.value = null }
 
-    fun refresh() {
+    /** [asked]: the reader started this (Update, or a change to the sources), rather than the app opening. */
+    fun refresh(asked: Boolean = true) {
         if (_refreshing.value || _feeds.value.isEmpty()) return
+        val startedAt = System.currentTimeMillis()
         viewModelScope.launch {
             _refreshing.value = true
             try {
-                val (list, errors) = repo.refresh(_feeds.value)
-                if (list.isNotEmpty()) {
-                    val changed = list.map { it.id } != _articles.value.map { it.id }
-                    _articles.value = list
-                    if (changed) { profilePages.clear(); setPage(0) }
-                    withContext(Dispatchers.IO) { repo.saveArticles(list) }
-                    _updatedAt.value = System.currentTimeMillis()
-                    prefs.edit().putLong("updatedAt", _updatedAt.value).apply()
+                val feeds = _feeds.value
+                val (fetched, errors) = repo.refresh(feeds)
+                if (fetched.isNotEmpty()) {
+                    val open = _articles.value
+                    // A source that couldn't be reached keeps the stories it had, and one removed meanwhile stays out.
+                    val failed = feeds.filter { it.title in errors }.map { it.feedUrl }.toSet()
+                    val subscribed = _feeds.value.map { it.feedUrl }.toSet()
+                    val list = (fetched + open.filter { it.feedUrl in failed })
+                        .filter { it.feedUrl in subscribed }.sortedByDescending { it.dateMillis }
+                    val have = open.map { it.id }.toSet()
+                    val edition = Waiting(list, System.currentTimeMillis(), list.count { it.id !in have })
+                    // Straight into the paper only when nobody is reading: the front page is open, and the
+                    // reader asked for the update or hasn't touched the screen since it began.
+                    val undisturbed = !readerOpen && (asked || touchedAt < startedAt)
+                    if (open.isEmpty() || undisturbed) print(edition) else _waiting.value = edition
+                    if (asked && edition.fresh == 0 && errors.isEmpty()) _message.value = "No new stories"
                 }
                 if (errors.isNotEmpty()) _message.value = "Couldn't update: " + errors.joinToString(", ")
             } finally {
@@ -378,6 +432,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val arts = if (urlChanged) _articles.value.filterNot { it.feedUrl == old.feedUrl }
         else _articles.value.map { if (it.feedUrl == old.feedUrl) it.copy(source = newTitle) else it }
         _articles.value = arts
+        _waiting.value = _waiting.value?.let { w ->
+            w.copy(
+                articles = if (urlChanged) w.articles.filterNot { it.feedUrl == old.feedUrl }
+                else w.articles.map { if (it.feedUrl == old.feedUrl) it.copy(source = newTitle) else it }
+            )
+        }
         viewModelScope.launch(Dispatchers.IO) {
             repo.saveFeeds(list)
             repo.saveArticles(arts)
@@ -392,6 +452,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         _feeds.value = list
         val remaining = _articles.value.filterNot { it.feedUrl == feed.feedUrl }
         _articles.value = remaining
+        _waiting.value = _waiting.value?.let { w ->
+            val left = w.articles.filterNot { it.feedUrl == feed.feedUrl }
+            val have = remaining.map { it.id }.toSet()
+            w.copy(articles = left, fresh = left.count { it.id !in have }).takeIf { left.isNotEmpty() }
+        }
         storeProfiles(_profiles.value.map { it.copy(feeds = it.feeds - feed.feedUrl) })
         if (_onlySource.value == feed.feedUrl) _onlySource.value = null
         setPage(0)
