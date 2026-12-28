@@ -235,6 +235,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         storeProfiles(_profiles.value.filterNot { it.id == id })
     }
 
+    /** A new source is in no profile yet, so show all sources or it would seem to be missing. Never while reading. */
+    private fun showNewSources() {
+        if (!readerOpen) selectProfile(null)
+    }
+
     private fun storeProfiles(list: List<Profile>) {
         if (list == _profiles.value) return
         _profiles.value = list
@@ -299,8 +304,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun clearMessage() { _message.value = null }
 
-    /** [asked]: the reader started this (Update, or a change to the sources), rather than the app opening. */
-    fun refresh(asked: Boolean = true) {
+    /** The Update button. */
+    fun update() = refresh(announce = true)
+
+    /**
+     * [asked]: the reader started this (Update, or a change to the sources), rather than the app opening.
+     * [announce]: say so when there is nothing new.
+     */
+    private fun refresh(asked: Boolean = true, announce: Boolean = false) {
         if (_refreshing.value || _feeds.value.isEmpty()) return
         val startedAt = System.currentTimeMillis()
         viewModelScope.launch {
@@ -321,7 +332,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     // reader asked for the update or hasn't touched the screen since it began.
                     val undisturbed = !readerOpen && (asked || touchedAt < startedAt)
                     if (open.isEmpty() || undisturbed) print(edition) else _waiting.value = edition
-                    if (asked && edition.fresh == 0 && errors.isEmpty()) _message.value = "No new stories"
+                    if (announce && edition.fresh == 0 && errors.isEmpty()) _message.value = "No new stories"
                 }
                 if (errors.isNotEmpty()) _message.value = "Couldn't update: " + errors.joinToString(", ")
             } finally {
@@ -370,8 +381,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         _feeds.value = list
         _discover.value = DiscoverState.Idle
         viewModelScope.launch(Dispatchers.IO) { repo.saveFeeds(list) }
-        // A new source is in no profile yet, so show all sources or it would seem to be missing.
-        selectProfile(null)
+        showNewSources()
         refresh()
     }
 
@@ -407,7 +417,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 val list = _feeds.value + fresh
                 _feeds.value = list
                 withContext(Dispatchers.IO) { repo.saveFeeds(list) }
-                selectProfile(null)
+                showNewSources()
                 refresh()
             }
             _bulk.value = BulkState.Done(fresh.map { it.title }, already, failed)

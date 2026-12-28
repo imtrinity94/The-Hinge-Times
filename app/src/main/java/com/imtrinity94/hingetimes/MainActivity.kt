@@ -259,7 +259,7 @@ private fun App(vm: AppViewModel, reading: ReadingSettings, foldIsVertical: Bool
                         font = reading.font,
                         textScale = reading.textScale,
                         onOpen = { a -> vm.openArticle(a.id); open("reader") },
-                        onRefresh = vm::refresh,
+                        onRefresh = vm::update,
                         onOpenSources = { open("sources") },
                         onOpenSettings = { open("settings") },
                         onReadAll = { vm.showAll(); vm.setPage(0); open("reader") },
@@ -293,7 +293,7 @@ private fun App(vm: AppViewModel, reading: ReadingSettings, foldIsVertical: Bool
                         page = page,
                         onPageChange = vm::setPage,
                         onOpenSources = { open("sources") },
-                        onRefresh = vm::refresh,
+                        onRefresh = vm::update,
                         onShowAll = {
                             val wasStarred = onlySource == STARRED
                             vm.showAll()
