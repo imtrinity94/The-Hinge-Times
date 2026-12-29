@@ -75,13 +75,13 @@ fun OuterPage() {
         ) {
             Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween) {
                 // The launcher picture has a wide empty margin, which is cropped off here.
-                Box(Modifier.size(unit * 0.34f).clipToBounds(), contentAlignment = Alignment.Center) {
-                    Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = null, modifier = Modifier.requiredSize(unit * 0.58f))
+                Box(Modifier.size(unit * 0.42f).clipToBounds(), contentAlignment = Alignment.Center) {
+                    Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = null, modifier = Modifier.requiredSize(unit * 0.66f))
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Line("The", unit * 0.17f, Masthead)
-                    Line("Hinge", unit * 0.33f, Masthead)
-                    Line("Times", unit * 0.33f, Masthead)
+                    Line("The", unit * 0.16f, Masthead)
+                    Line("Hinge", unit * 0.275f, Masthead)
+                    Line("Times", unit * 0.275f, Masthead)
                 }
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                     HorizontalDivider(color = Ink, thickness = 3.dp)
