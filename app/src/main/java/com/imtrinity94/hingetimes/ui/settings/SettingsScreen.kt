@@ -74,6 +74,9 @@ fun SettingsScreen(
     onTextScale: (Float) -> Unit,
     onBack: () -> Unit,
     onKeepAwake: (Boolean) -> Unit = {},
+    /** What the outer screen can do on this phone; null on phones without one. */
+    outerNote: String? = null,
+    onOuterPage: (Boolean) -> Unit = {},
     starredCount: Int = 0,
     onOpenStarred: () -> Unit = {},
 ) {
@@ -91,7 +94,7 @@ fun SettingsScreen(
         if (spread) {
             Row(Modifier.fillMaxSize()) {
                 Column(Modifier.weight(1f).fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)) {
-                    Controls(settings, scale, { scale = it }, onTheme, onFont, onTextScale, onKeepAwake)
+                    Controls(settings, scale, { scale = it }, onTheme, onFont, onTextScale, onKeepAwake, outerNote, onOuterPage)
                     StarredLink(starredCount, onOpenStarred)
                 }
                 VerticalDivider(color = Rule, modifier = Modifier.padding(vertical = 24.dp))
@@ -99,7 +102,7 @@ fun SettingsScreen(
             }
         } else {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 20.dp)) {
-                Controls(settings, scale, { scale = it }, onTheme, onFont, onTextScale, onKeepAwake)
+                Controls(settings, scale, { scale = it }, onTheme, onFont, onTextScale, onKeepAwake, outerNote, onOuterPage)
                 Spacer(Modifier.height(20.dp))
                 Preview(settings.font, scale)
                 StarredLink(starredCount, onOpenStarred)
@@ -131,6 +134,8 @@ private fun Controls(
     onFont: (BodyFont) -> Unit,
     onTextScale: (Float) -> Unit,
     onKeepAwake: (Boolean) -> Unit,
+    outerNote: String?,
+    onOuterPage: (Boolean) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("Reading", fontFamily = Tinos, fontWeight = FontWeight.Bold, fontSize = 28.sp, color = Ink)
@@ -180,27 +185,12 @@ private fun Controls(
         }
 
         Spacer(Modifier.height(4.dp))
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 56.dp)
-                .toggleable(value = settings.keepAwake, onValueChange = onKeepAwake, role = Role.Switch),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Label("Keep the screen on while reading")
-                Text(
-                    "The screen won't dim or turn off while the paper is open. It goes back to the phone's own setting after 10 minutes without a touch.",
-                    fontFamily = Tinos, fontStyle = FontStyle.Italic, fontSize = 13.sp, color = InkSoft,
-                )
-            }
-            Switch(
-                checked = settings.keepAwake, onCheckedChange = null,
-                modifier = Modifier.padding(start = 12.dp),
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = LocalPalette.current.paper, checkedTrackColor = Ink,
-                    uncheckedThumbColor = InkSoft, uncheckedTrackColor = LocalPalette.current.paper, uncheckedBorderColor = InkSoft,
-                ),
-            )
-        }
+        SwitchRow(
+            "Keep the screen on while reading",
+            "The screen won't dim or turn off while the paper is open. It goes back to the phone's own setting after 10 minutes without a touch.",
+            settings.keepAwake, onKeepAwake,
+        )
+        if (outerNote != null) SwitchRow("Front page on the outer screen", outerNote, settings.outerPage, onOuterPage)
 
         Spacer(Modifier.height(4.dp))
         Label("Typeface")
@@ -220,6 +210,27 @@ private fun Controls(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun SwitchRow(title: String, note: String, on: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).toggleable(value = on, onValueChange = onChange, role = Role.Switch),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Label(title)
+            Text(note, fontFamily = Tinos, fontStyle = FontStyle.Italic, fontSize = 13.sp, color = InkSoft)
+        }
+        Switch(
+            checked = on, onCheckedChange = null,
+            modifier = Modifier.padding(start = 12.dp),
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = LocalPalette.current.paper, checkedTrackColor = Ink,
+                uncheckedThumbColor = InkSoft, uncheckedTrackColor = LocalPalette.current.paper, uncheckedBorderColor = InkSoft,
+            ),
+        )
     }
 }
 

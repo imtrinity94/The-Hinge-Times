@@ -43,6 +43,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.window.layout.FoldingFeature
 import androidx.window.layout.WindowInfoTracker
+import com.imtrinity94.hingetimes.ui.outer.OuterOffer
+import com.imtrinity94.hingetimes.ui.outer.OuterPage
+import com.imtrinity94.hingetimes.ui.outer.OuterScreen
 import com.imtrinity94.hingetimes.ui.reader.PreloadStories
 import com.imtrinity94.hingetimes.ui.reader.ReaderScreen
 import com.imtrinity94.hingetimes.ui.sources.SourcesScreen
@@ -68,6 +71,11 @@ class MainActivity : ComponentActivity() {
         // A hinge sensor means a foldable, even while it's folded (when no fold is reported).
         val isFoldable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
             packageManager.hasSystemFeature(PackageManager.FEATURE_SENSOR_HINGE_ANGLE)
+        val outer = OuterScreen(this) {
+            val reading by vm.reading.collectAsStateWithLifecycle()
+            HingeTimesTheme(reading.theme.resolve(isSystemInDarkTheme())) { OuterPage() }
+        }
+        if (isFoldable) outer.start()
         setContent {
             val reading by vm.reading.collectAsStateWithLifecycle()
             // Auto follows the phone's light or dark mode, also while the app is open.
@@ -81,7 +89,18 @@ class MainActivity : ComponentActivity() {
             HingeTimesTheme(theme) {
                 val info by layoutInfo.collectAsStateWithLifecycle(initialValue = null)
                 val fold = info?.displayFeatures?.filterIsInstance<FoldingFeature>()?.firstOrNull()
-                App(vm, reading, foldIsVertical = fold?.orientation == FoldingFeature.Orientation.VERTICAL, isFoldable = isFoldable)
+                // A fold is only reported while the phone is open.
+                val unfolded = fold != null
+                LaunchedEffect(reading.outerPage, unfolded) { outer.show(reading.outerPage && unfolded) }
+                val offer by outer.offer.collectAsStateWithLifecycle()
+                val outerNote = when {
+                    !isFoldable -> null
+                    offer == OuterOffer.READY -> OUTER_NOTE
+                    !unfolded -> "$OUTER_NOTE Unfold the phone to see it."
+                    offer == OuterOffer.NOT_NOW -> "Your phone isn't lending its outer screen to apps right now."
+                    else -> "Your phone doesn't let apps use the outer screen while it's open."
+                }
+                App(vm, reading, outerNote = outerNote, foldIsVertical = fold?.orientation == FoldingFeature.Orientation.VERTICAL, isFoldable = isFoldable)
             }
         }
     }
@@ -104,8 +123,10 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+private const val OUTER_NOTE = "While the phone is open, the outer screen shows The Hinge Times and the date, never what you're reading. Uses a little more battery."
+
 @Composable
-private fun App(vm: AppViewModel, reading: ReadingSettings, foldIsVertical: Boolean, isFoldable: Boolean) {
+private fun App(vm: AppViewModel, reading: ReadingSettings, outerNote: String?, foldIsVertical: Boolean, isFoldable: Boolean) {
     val feeds by vm.feeds.collectAsStateWithLifecycle()
     val articles by vm.articles.collectAsStateWithLifecycle()
     val refreshing by vm.refreshing.collectAsStateWithLifecycle()
@@ -219,6 +240,8 @@ private fun App(vm: AppViewModel, reading: ReadingSettings, foldIsVertical: Bool
                         onFont = vm::setFont,
                         onTextScale = vm::setTextScale,
                         onKeepAwake = vm::setKeepAwake,
+                        outerNote = outerNote,
+                        onOuterPage = vm::setOuterPage,
                         onBack = { open(mainScreen) },
                         starredCount = starred.size,
                         onOpenStarred = { starredFrom = "settings"; vm.readStarred(); open("reader") },

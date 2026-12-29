@@ -29,6 +29,8 @@ data class ReadingSettings(
     val textScale: Float = 1f,
     /** Keep the screen from dimming or turning off while reading (until 10 minutes without a touch). */
     val keepAwake: Boolean = true,
+    /** Show the paper's name and date on a foldable's outer screen while the inner one is in use. */
+    val outerPage: Boolean = false,
 )
 
 /** Progress and result of adding several sources at once. */
@@ -123,6 +125,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             font = runCatching { BodyFont.valueOf(prefs.getString("font", BodyFont.TIMES.name)!!) }.getOrDefault(BodyFont.TIMES),
             textScale = prefs.getFloat("textScale", 1f).coerceIn(0.8f, 1.5f),
             keepAwake = prefs.getBoolean("keepAwake", true),
+            outerPage = prefs.getBoolean("outerPage", false),
         )
     )
     val reading: StateFlow<ReadingSettings> = _reading.asStateFlow()
@@ -141,6 +144,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val v = scale.coerceIn(0.8f, 1.5f)
         _reading.value = _reading.value.copy(textScale = v)
         prefs.edit().putFloat("textScale", v).apply()
+    }
+
+    fun setOuterPage(on: Boolean) {
+        _reading.value = _reading.value.copy(outerPage = on)
+        prefs.edit().putBoolean("outerPage", on).apply()
     }
 
     fun setKeepAwake(on: Boolean) {

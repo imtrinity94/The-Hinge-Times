@@ -2,6 +2,11 @@
 
 All notable changes to The Hinge Times. Newest first.
 
+## 0.15.0 — 2026-12-29
+
+- New, and off until you switch it on: **Aa → Front page on the outer screen**. While you read on the open phone, the outer screen shows the logo, The Hinge Times and the date, in your paper colours. It never shows what you're reading.
+- This needs a phone that lets apps use both screens at once. Google documents it for the Pixel Fold; Samsung doesn't say whether its Fold phones allow it. The note under the switch tells you what your phone answers.
+
 ## 0.14.0 — 2026-12-28
 
 - An update never closes the story you're reading. New stories wait, and a small notice at the bottom says how many there are; tap **Show** to bring them in. Over the pages the notice goes away by itself after 10 seconds, and it stays on the front page until you want it.

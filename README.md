@@ -79,13 +79,15 @@ The paper keeps the everyday things to a plain tap, and puts the extras behind a
 | **New stories · Show** (small notice at the bottom) | Brings in stories that arrived while you were reading |
 | Chrome (or any app) → **Share** → **The Hinge Times** | Finds that site's feed and asks whether to subscribe |
 | **Sources** | Add, edit or remove sources; **Read** next to a source shows only that site; **Add several at once** takes a pasted list of addresses or an OPML file |
-| **Aa** | Auto (follows the phone's light or dark mode), Light, Dark or Sepia; text size; typeface; keep the screen on while reading; **★ Starred stories** at the bottom |
+| **Aa** | Auto (follows the phone's light or dark mode), Light, Dark or Sepia; text size; typeface; keep the screen on while reading; the front page on the outer screen; **★ Starred stories** at the bottom |
 | **★ Starred** (small, above the masthead) | Your starred stories, as their own little paper |
 | Back | From the pages to the front page; from one source's or the starred stories back to where you opened them |
 
 **On a foldable**
 
 Unfold and the paper opens as a two-page spread with the hinge as the spine; fold it and the same edition carries on one page at a time on the cover screen, at the same place. On a folded foldable the front page offers a small reminder to unfold, which you can dismiss for the day or for good.
+
+With **Aa → Front page on the outer screen** switched on, the outer screen shows the logo, the name and the date while you read on the open phone. This only works on phones that let apps use both screens at once; the note under the switch says whether yours does.
 
 ### Google Play
 
