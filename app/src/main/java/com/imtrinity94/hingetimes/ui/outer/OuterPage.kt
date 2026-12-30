@@ -93,7 +93,10 @@ fun OuterPage() {
             Column(
                 Modifier.fillMaxSize().etchedGold()
                     .border(2.dp, Ink).padding(5.dp).border(1.dp, Ink)
-                    .padding(horizontal = unit * 0.06f, vertical = unit * 0.09f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween) {
+                    .padding(horizontal = unit * 0.06f, vertical = unit * 0.09f),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.SpaceBetween,
+            ) {
                 Spacer(Modifier.size(unit * 0.42f)) // The logo's place; it is drawn below, in its own colours.
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Line("The", unit * 0.16f, Masthead)
@@ -131,11 +134,11 @@ fun OuterPage() {
 private class Gold(val leaf: List<Color>, val shade: Color, val lip: Color)
 
 private val GOLD_ON_LIGHT = Gold(
-    leaf = listOf(0xFF8F6016, 0xFFBD872B, 0xFF93641A, 0xFFB98530, 0xFF8A5C14).map { Color(it) },
+    leaf = listOf(0xFFB98530, 0xFF8F6016, 0xFFBD872B, 0xFF93641A, 0xFFB98530).map { Color(it) },
     shade = Color(0xFF5F400C), lip = Color(0xD0FFFFFF),
 )
 private val GOLD_ON_DARK = Gold(
-    leaf = listOf(0xFFC2933C, 0xFFEFC062, 0xFFBE8E38, 0xFFE8B95A, 0xFFC2933C).map { Color(it) },
+    leaf = listOf(0xFFE8B95A, 0xFFBE8E38, 0xFFEFC062, 0xFFC2933C, 0xFFE8B95A).map { Color(it) },
     shade = Color(0xFF80602A), lip = Color(0x30FFFFFF),
 )
 
