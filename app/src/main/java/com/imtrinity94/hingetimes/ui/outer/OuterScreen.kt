@@ -58,6 +58,8 @@ class OuterScreen(private val activity: ComponentActivity, private val content: 
     private var second: Presentation? = null
     /** A display that refused the page isn't asked again. */
     private var refused: Int? = null
+    /** Whether the phone has answered about the usual way yet. Until then the other way waits. */
+    private var answered = false
     private var visible = false
     private var wanted = false
 
@@ -65,6 +67,7 @@ class OuterScreen(private val activity: ComponentActivity, private val content: 
     private var request: Request? = null
 
     fun start() {
+        answered = controller == null
         watchDisplays()
         val areas = controller ?: return
         activity.lifecycleScope.launch {
@@ -72,12 +75,15 @@ class OuterScreen(private val activity: ComponentActivity, private val content: 
                 try {
                     areas.windowAreaInfos.collect { all ->
                         info = all.firstOrNull { it.type == WindowAreaInfo.Type.TYPE_REAR_FACING }
+                        answered = true
                         update()
                     }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
                     Log.w(TAG, "The phone's outer screen can't be read", e)
+                    answered = true
+                    update()
                 }
             }
         }
@@ -114,7 +120,7 @@ class OuterScreen(private val activity: ComponentActivity, private val content: 
 
     private fun update() {
         val usual = read(info)
-        val other = if (usual == OuterOffer.UNSUPPORTED) secondDisplay() else null
+        val other = if (answered && usual == OuterOffer.UNSUPPORTED) secondDisplay() else null
         _offer.value = if (other != null) OuterOffer.MAYBE else usual
         if (!wanted || !visible || other == null || second?.display?.displayId != other.displayId) {
             second?.dismiss()
