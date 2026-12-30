@@ -78,11 +78,13 @@ object FeedParser {
                 XmlPullParser.TEXT -> {
                     val key = stack.lastOrNull()
                     val item = cur
+                    val parent = stack.getOrNull(stack.size - 2)
                     if (key != null) {
                         if (item != null) {
-                            item.getOrPut(key) { StringBuilder() }.append(p.text)
+                            // Only the story's own fields. Some feeds (Google's blog) repeat the title and summary inside
+                            // other tags of the story, such as <og> or <author>.
+                            if (parent == "item" || parent == "entry") item.getOrPut(key) { StringBuilder() }.append(p.text)
                         } else {
-                            val parent = stack.getOrNull(stack.size - 2)
                             if (key == "title" && (parent == "channel" || parent == "feed")) feedTitle.append(p.text)
                             if (key == "link" && parent == "channel" && siteUrl.isEmpty()) siteUrl.append(p.text.trim())
                         }
