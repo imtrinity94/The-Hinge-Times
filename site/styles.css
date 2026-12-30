@@ -331,3 +331,23 @@ nav { align-items: center; }
 /* Picture tone, as in the app: Colour, Soft grey, B&W */
 .screen.tone-soft .ph svg, .screen.tone-soft .page figure svg { filter: grayscale(1) contrast(.8) brightness(1.08); }
 .screen.tone-bw .ph svg, .screen.tone-bw .page figure svg { filter: grayscale(1) contrast(1.7); }
+
+/* 0.17.0: the back page, weather and cuttings */
+.a-sudoku .sud { display: grid; grid-template-columns: repeat(3, 26px); border: 2px solid var(--ink); }
+.a-sudoku .sud i { width: 26px; height: 26px; font-style: normal; font-size: 17px; line-height: 26px; text-align: center; box-shadow: 0 0 0 .5px var(--rule); }
+.a-sudoku .sud i:empty::after { opacity: 0; animation: penIn 6s ease infinite; font-style: italic; }
+.a-sudoku .sud i:nth-child(2)::after { content: "7"; animation-delay: .4s; }
+.a-sudoku .sud i:nth-child(4)::after { content: "3"; animation-delay: 1.2s; }
+.a-sudoku .sud i:nth-child(6)::after { content: "9"; animation-delay: 2s; }
+.a-sudoku .sud i:nth-child(8)::after { content: "4"; animation-delay: 2.8s; }
+@keyframes penIn { 0%, 8% { opacity: 0; } 14%, 90% { opacity: .75; } 100% { opacity: 0; } }
+.a-sky svg { width: 116px; }
+.a-sky .cld { fill: var(--paper); animation: drift 9s ease-in-out infinite; }
+@keyframes drift { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(5px); } }
+.a-cut .cut { width: 112px; padding: 12px 11px; background: var(--sheet); transform: rotate(-3deg); filter: drop-shadow(0 3px 4px rgba(0,0,0,.25));
+  clip-path: polygon(0 3%, 8% 0, 17% 4%, 29% 1%, 41% 4%, 55% 0, 68% 3%, 80% 0, 91% 4%, 100% 1%, 98% 22%, 100% 41%, 98% 63%, 100% 82%, 98% 98%, 86% 96%, 73% 100%, 60% 96%, 47% 99%, 33% 96%, 20% 100%, 9% 97%, 1% 100%, 2% 78%, 0 57%, 2% 35%); }
+.a-cut b { display: block; height: 9px; width: 78%; background: var(--ink); margin-bottom: 9px; }
+.a-cut i { display: block; height: 5px; background: var(--rule); margin-top: 6px; }
+.a-cut .hl { background: linear-gradient(#d9b85c, #d9b85c) no-repeat left / 100% 100%; animation: mark 6s ease infinite; }
+@keyframes mark { 0%, 12% { background-size: 0 100%; } 34%, 100% { background-size: 100% 100%; } }
+@media (prefers-reduced-motion: reduce) { .a-sudoku .sud i:empty::after { opacity: .75; animation: none !important; } }

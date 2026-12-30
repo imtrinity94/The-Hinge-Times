@@ -14,7 +14,9 @@ The app keeps these on your device only:
 
 - the sources you subscribe to (their names and feed addresses) and your settings for each one;
 - copies of recent articles, so the paper opens without waiting for the network;
-- your reading settings (paper, text size, typeface, picture style) and your place in the edition.
+- your reading settings (paper, text size, typeface, picture style) and your place in the edition;
+- the city you choose for the weather, your star sign, and what you fill in the puzzles;
+- which stories you opened in the last 30 days, and when you starred a story, to make the Sunday edition.
 
 All of it is deleted when you uninstall the app or clear its storage in Android settings.
 
@@ -26,9 +28,13 @@ To print your paper, the app connects directly to:
 
 - the feed addresses and websites you add, to download their posts;
 - the servers that host the pictures in those posts;
+- [Open-Meteo](https://open-meteo.com/en/terms), for the weather, only once you have chosen a city: the app sends the city name you type to look it up, then the city's position. It never asks for your phone's location;
+- Wikipedia (the [Wikimedia Foundation](https://foundation.wikimedia.org/wiki/Policy:Privacy_policy)), for **On this day**, unless you switch that off: the app sends the day and month;
 - the website of a story, only for sources where you turn on **Read full articles from the website**.
 
 Like any web request, these sites receive your IP address and a note that the request comes from The Hinge Times. What they do with it is covered by their own privacy policies. The app does not send them anything else about you.
+
+A cutting is made on your phone. It goes only to the app you pick in the share menu.
 
 When you long-press a page to open a story, it opens in your web browser, which follows its own privacy policy.
 

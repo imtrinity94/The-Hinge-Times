@@ -26,6 +26,5 @@ Saved ideas for The Hinge Times — not scheduled, not released. Newest at the t
 - Keep-screen-on timeout as a choice (5 / 10 / 20 minutes / until closed) instead of a fixed 10 minutes.
 - Swipe between pictures is in; consider swipe-down to close the picture viewer.
 - Ruled tables on the page (HTML tables printed as newspaper tables).
-- Drop caps for the first paragraph of a story.
 - Optional OPML export of sources (to pair with the OPML import).
 - Report feeds with broken picture addresses more clearly (the app already repairs doubled folders and leaves dead pictures out).

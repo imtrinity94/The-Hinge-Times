@@ -37,6 +37,13 @@ BUILT FOR FOLDABLES
 • Your place is kept as you fold and unfold.
 • Works on ordinary phones and tablets too.
 
+MORE THAN THE NEWS
+• A back page with your stars, a daily sudoku, a mini crossword and On this day.
+• Weather, sunrise, sunset and the moon for a city you choose.
+• A Sunday edition of the week's starred and missed stories.
+• Cut out a few lines and share them as a picture torn from the paper.
+• Switch any part off.
+
 PRIVATE BY DESIGN
 • No account, no ads, no tracking.
 • Your sources and settings stay on your phone.
