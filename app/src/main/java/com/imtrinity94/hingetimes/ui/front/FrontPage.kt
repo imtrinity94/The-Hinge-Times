@@ -100,6 +100,8 @@ fun FrontPage(
     /** Weather, sun and moon; null when switched off. */
     almanac: AlmanacNote? = null,
     onChooseCity: () -> Unit = {},
+    /** Links to the parts of the back page. */
+    back: List<InsideLine> = emptyList(),
     inside: List<InsideLine> = emptyList(),
     /** The page each story starts on, by story id; empty when page numbers are switched off. */
     pageOf: Map<String, Int> = emptyMap(),
@@ -119,6 +121,7 @@ fun FrontPage(
         ) {
             Masthead(wide, sourceNames, totalStories, updatedAt, refreshing, onRefresh, onOpenSources, onOpenSettings, starredCount, onOpenStarred, almanac, onChooseCity)
             if (onOpenSunday != null) SundayBanner(onOpenSunday)
+            if (edition.count > 0 && back.isNotEmpty()) BackLinks(back, onOpenPage)
             if (profiles.isNotEmpty()) ProfileTabs(profiles, profile, onProfile)
             if (edition.count == 0) {
                 Text(
@@ -267,6 +270,30 @@ private fun Masthead(
 
 /** Width in dp of the notes on either side of the name. */
 private const val EAR_W = 138f
+
+/** "Back page: Sudoku, Crossword …" under the masthead. Each one opens the page it is printed on. */
+@Composable
+private fun BackLinks(links: List<InsideLine>, onOpenPage: (Int) -> Unit) {
+    Column {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
+            Text("BACK PAGE", fontFamily = Tinos, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 1.sp, color = Ink, maxLines = 1, softWrap = false)
+            Spacer(Modifier.width(6.dp))
+            links.forEach { link ->
+                Box(
+                    Modifier.heightIn(min = 48.dp).clickable(enabled = link.page > 0, onClickLabel = "Open ${link.title}", role = Role.Button) { onOpenPage(link.page) }
+                        .padding(horizontal = 8.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        link.title, fontFamily = Tinos, fontSize = 15.sp, textDecoration = TextDecoration.Underline, maxLines = 1, softWrap = false,
+                        color = if (link.page > 0) Ink else InkSoft,
+                    )
+                }
+            }
+        }
+        HorizontalDivider(color = Rule)
+    }
+}
 
 /** The quick switch between profiles: All, then each one. Scrolls sideways when there are many. */
 @Composable

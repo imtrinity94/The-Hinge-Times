@@ -85,6 +85,7 @@ The paper keeps the everyday things to a plain tap, and puts the extras behind a
 | Chrome (or any app) → **Share** → **The Hinge Times** | Finds that site's feed and asks whether to subscribe |
 | **Sources** | Add, edit or remove sources; **Read** next to a source shows only that site; **Add several at once** takes a pasted list of addresses or an OPML file |
 | **Aa** | Auto (follows the phone's light or dark mode), Light, Dark or Sepia; text size; typeface; keep the screen on while reading; the front page on the outer screen; a switch for every part of the paper, with your city, your sign and the sudoku level; **★ Starred stories** at the bottom |
+| **Back page** links (under the masthead) | Open the sudoku, the crossword, your stars or On this day |
 | **Inside today** (front page) | Opens the paper at that page |
 | **The Sunday Edition** (front page, on Sundays) | The week's starred and missed stories. **Aa → See this week's now** opens it on any day |
 | **★ Starred** (small, above the masthead) | Your starred stories, as their own little paper |
