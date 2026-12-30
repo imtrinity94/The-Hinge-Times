@@ -519,7 +519,8 @@ private fun insideToday(front: FrontEdition, edition: List<Article>, plan: Paper
             paper?.pages?.firstOrNull { it is SectionPage && it.name == section.name }?.number ?: 0,
         )
     }.take(3)
-    val stories = (front.row1 + front.row2 + front.brief).map { it.article }.filter { it.id !in top }.take(4 - sections.size.coerceAtMost(2))
+    // From the foot of the front page up: stories from the first rows may be set at the top.
+    val stories = (front.row2 + front.brief + front.row1.reversed()).map { it.article }.filter { it.id !in top }.take(4 - sections.size.coerceAtMost(2))
         .map { InsideLine(it.title, paper?.pageOf?.get(it.id) ?: 0) }
     return stories + sections
 }

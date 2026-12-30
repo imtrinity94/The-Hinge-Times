@@ -125,7 +125,7 @@ fun FrontPage(
         ) {
             Masthead(wide, sourceNames, totalStories, updatedAt, refreshing, onRefresh, onOpenSources, onOpenSettings, starredCount, onOpenStarred, almanac, onChooseCity)
             if (onOpenSunday != null) SundayBanner(onOpenSunday)
-            if (edition.count > 0 && back.isNotEmpty()) BackLinks(back, onOpenPage)
+            if (edition.count > 0 && back.isNotEmpty()) BackLinks(back, wide, onOpenPage)
             if (profiles.isNotEmpty()) ProfileTabs(profiles, profile, onProfile)
             if (edition.count == 0) {
                 Text(
@@ -255,19 +255,19 @@ private const val EAR_W = 138f
 
 /** "Back page: Sudoku, Crossword …" under the masthead. Each one opens the page it is printed on. */
 @Composable
-private fun BackLinks(links: List<InsideLine>, onOpenPage: (Int) -> Unit) {
+private fun BackLinks(links: List<InsideLine>, wide: Boolean, onOpenPage: (Int) -> Unit) {
     Column {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
             Text("BACK PAGE", fontFamily = Tinos, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 1.sp, color = Ink, maxLines = 1, softWrap = false)
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(if (wide) 6.dp else 3.dp))
             links.forEach { link ->
                 Box(
                     Modifier.heightIn(min = 48.dp).clickable(enabled = link.page > 0, onClickLabel = "Open ${link.title}", role = Role.Button) { onOpenPage(link.page) }
-                        .padding(horizontal = 8.dp),
+                        .padding(horizontal = if (wide) 8.dp else 5.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        link.title, fontFamily = Tinos, fontSize = 15.sp, textDecoration = TextDecoration.Underline, maxLines = 1, softWrap = false,
+                        link.title, fontFamily = Tinos, fontSize = if (wide) 15.sp else 14.sp, textDecoration = TextDecoration.Underline, maxLines = 1, softWrap = false,
                         color = if (link.page > 0) Ink else InkSoft,
                     )
                 }
