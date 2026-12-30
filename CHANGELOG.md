@@ -2,6 +2,28 @@
 
 All notable changes to The Hinge Times. Newest first.
 
+## 0.17.0 — 2026-12-30
+
+**The back page**, at the end of the paper:
+
+- **Your stars.** Pick your sign once and a short reading is printed every day. They are written for fun and kept in the app.
+- **Sudoku.** A new one every day, made on the phone, at three levels. Tap the grid to play; yesterday's answer is one tap away.
+- **The Mini Crossword.** Six words a day. What you fill in is kept.
+- **On this day.** A few events from history, from Wikipedia. Long-press one to read more.
+
+**The front page**
+
+- **Weather, sun and moon** beside the masthead, for a city you choose. The app doesn't ask for your location. Forecast by [Open-Meteo](https://open-meteo.com/).
+- **Inside today** lists stories further in, with their page numbers, and stories say which page they continue on.
+- **The Sunday edition** collects the stories you starred in the week and some you missed.
+
+**The pages**
+
+- **Cuttings.** Tap the scissors at the top of a page, choose up to three paragraphs, highlight a sentence, and share it as a picture torn from the paper.
+- **Drop caps** open each story. **Pull quotes** in long stories, and **Sections** made from your profiles, are there to switch on.
+
+Every part has its own switch under **Aa**. Also fixed: the starred stories now show their title bar, with the way back to the paper.
+
 ## 0.16.1 — 2026-12-30
 
 - Headlines and summaries from some sources, such as Google's blog, no longer appear twice in a row.

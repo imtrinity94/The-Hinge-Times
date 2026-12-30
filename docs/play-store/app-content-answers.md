@@ -35,6 +35,7 @@ If the category is News & Magazines and Play shows a News apps declaration: the 
 - Does your app collect or share any of the required user data types? **No.**
   - Subscriptions, cached articles and settings are stored only on the device and never sent to the developer.
   - Requests go straight from the phone to the sites the user added; the developer runs no server.
+  - Weather and On this day (0.17.0): the phone asks Open-Meteo for the forecast of a city the user typed, and Wikipedia for the day's events. The app has no location permission and never reads the phone's location. Check Google's current definitions of approximate location before answering.
 - Is all user data encrypted in transit? Not applicable (no data collected). The app's network traffic uses HTTPS; Android blocks plain HTTP for apps targeting recent Android versions.
 - Can users request deletion? Not applicable (no data collected); uninstalling deletes everything on the device.
 

@@ -21,6 +21,11 @@ Unfold the phone and the edition opens as a two-page spread, with the hinge as t
 - **Formatting kept.** Bold, italic, inline code, headings, lists, quotes and code blocks print as on the site, and bold-only paragraphs that blogs use as section titles become headings. Excerpt-only feeds can be read in full from the website, if you turn that on for the source.
 - **Your way to read.** Auto (follows the phone's light or dark mode), Light, Dark or Sepia; text size from 85% to 135%; Times, PT Serif, Crimson or PT Sans.
 - **A real front page.** Masthead, date, a lead story, columns and In brief, scrolling like a broadsheet; tap a story to open the paper there.
+- **A back page.** Your stars, a daily sudoku, a mini crossword and On this day, at the end of every edition.
+- **Weather, sun and moon** by the masthead, for a city you choose, and **Inside today** with page numbers.
+- **A Sunday edition** of the week's starred and missed stories.
+- **Cuttings.** Tap the scissors on a page to share a few lines as a picture torn from the paper.
+- **Set with care.** Drop caps, and if you like, pull quotes and a section for each profile. Every part has its own switch.
 - **Pictures whole.** Never cropped; long-press one to view it full screen with zoom.
 - **Built for the fold.** Two pages when unfolded, one page when folded, and your place is kept as you switch.
 - **A real page turn.** Tap to turn, or drag a corner to curl the sheet over.
@@ -79,9 +84,20 @@ The paper keeps the everyday things to a plain tap, and puts the extras behind a
 | **New stories · Show** (small notice at the bottom) | Brings in stories that arrived while you were reading |
 | Chrome (or any app) → **Share** → **The Hinge Times** | Finds that site's feed and asks whether to subscribe |
 | **Sources** | Add, edit or remove sources; **Read** next to a source shows only that site; **Add several at once** takes a pasted list of addresses or an OPML file |
-| **Aa** | Auto (follows the phone's light or dark mode), Light, Dark or Sepia; text size; typeface; keep the screen on while reading; the front page on the outer screen; **★ Starred stories** at the bottom |
+| **Aa** | Auto (follows the phone's light or dark mode), Light, Dark or Sepia; text size; typeface; keep the screen on while reading; the front page on the outer screen; a switch for every part of the paper, with your city, your sign and the sudoku level; **★ Starred stories** at the bottom |
+| **Inside today** (front page) | Opens the paper at that page |
+| **The Sunday Edition** (front page, on Sundays) | The week's starred and missed stories. **Aa → See this week's now** opens it on any day |
 | **★ Starred** (small, above the masthead) | Your starred stories, as their own little paper |
 | Back | From the pages to the front page; from one source's or the starred stories back to where you opened them |
+
+**The back page and cuttings**
+
+| Do this | What happens |
+|---|---|
+| Tap the sudoku or the crossword | Opens it to play; what you fill in is kept |
+| Tap another sign | Shows its stars |
+| Long-press an event under *On this day* | Opens its Wikipedia article |
+| Tap the scissors at the top of a page | Choose up to three paragraphs, highlight a sentence, and share the cutting as a picture |
 
 **On a foldable**
 
@@ -117,6 +133,11 @@ The APK lands in `app/build/outputs/apk/debug/`.
 | Pictures | Coil, with a grayscale colour matrix |
 | Page turn | Each page is recorded into a Compose `GraphicsLayer`, then clipped and reflected across the fold line |
 | Pagination | Compose `TextMeasurer`; long paragraphs are split between pages as slices of one measured layout, so justification and hyphenation stay identical |
+
+## Thanks to
+
+- [Open-Meteo](https://open-meteo.com/) for the weather (CC BY 4.0) and its city search, with places from [GeoNames](https://www.geonames.org/).
+- [Wikipedia](https://en.wikipedia.org/) for On this day (text under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)).
 
 ## Project layout
 
