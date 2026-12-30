@@ -49,7 +49,7 @@ class OuterPictures {
     private fun edition(picture: Boolean, title: String): com.imtrinity94.hingetimes.ui.front.FrontEdition {
         val b = Bitmap.createBitmap(900, 600, Bitmap.Config.ARGB_8888)
         for (y in 0 until 600) for (x in 0 until 900) b.setPixel(x, y, android.graphics.Color.rgb(50 + y / 4, 80 + y / 8, 160 - x / 12))
-        val f = File.createTempFile("p", ".jpg"); f.outputStream().use { b.compress(Bitmap.CompressFormat.JPEG, 90, it) }
+        val f = File.createTempFile("pic", ".jpg"); f.outputStream().use { b.compress(Bitmap.CompressFormat.JPEG, 90, it) }
         val text = "The first clear morning in two weeks brought walkers back to the ridge, where the snow line has dropped below the upper huts."
         val names = listOf(title, "Night trains return to the coast line this spring", "A small library opens in an old post office", "Why old maps still get the rivers right", "The long and rather winding story of a town that moved its whole main street uphill, twice", "Bread, slowly", "A clock that runs on rain")
         return FrontPicker.build(names.mapIndexed { i, t ->
