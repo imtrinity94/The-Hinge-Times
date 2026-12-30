@@ -7,11 +7,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import com.imtrinity94.hingetimes.ui.outer.OuterFace
 import com.imtrinity94.hingetimes.ui.outer.OuterPage
@@ -32,7 +29,10 @@ class OuterPictures {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
     private fun print(name: String) {
-        val b = rule.onRoot().captureToImage().asAndroidBitmap()
+        rule.waitForIdle()
+        val v = rule.activity.findViewById<android.view.View>(android.R.id.content)
+        val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
+        rule.runOnUiThread { v.draw(android.graphics.Canvas(b)) }
         val s = Bitmap.createScaledBitmap(b, b.width / 2, b.height / 2, true)
         val o = ByteArrayOutputStream(); s.compress(Bitmap.CompressFormat.JPEG, 82, o)
         Base64.encodeToString(o.toByteArray(), Base64.NO_WRAP).chunked(3000).forEach { println("PIC $name $it") }
