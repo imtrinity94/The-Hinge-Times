@@ -226,7 +226,8 @@ class Paginator(
             first = false
         }
         for (p in plan.back) {
-            if (parts.isNotEmpty() && need(p) > left) print()
+            // On this day fills whatever room its page has left, so a puzzle never goes under it.
+            if (parts.isNotEmpty() && (need(p) > left || parts.last() == BackPart.ON_THIS_DAY)) print()
             parts += p
             left -= need(p)
         }
