@@ -75,7 +75,14 @@
     return '<div class="strip"><b>' + src + '</b><span>' + date + '</span><span class="st" role="button" aria-label="Star this story">☆</span></div>';
   }
 
-  /* ---------- The demo edition: eight pages of sample stories ---------- */
+  /* ---------- The back page: the grids are printed here, and played in the app ---------- */
+  function own() { return '<div class="strip"><b>The Hinge Times</b><span>22 Dec 2026</span></div>'; }
+  var SUDOKU = '<div class="bp-sud">' + ("4.6573.18" + "1.8....2." + ".7.2.8..4" + ".53.4...2" + "...8....6" + "6.1.9...." + "..5.27.43" + "..2.....1" + "...65...9")
+    .split("").map(function (c) { return "<i>" + (c === "." ? "" : c) + "</i>"; }).join("") + '</div>';
+  var MINI = '<div class="bp-mini">' + ["1", "", "2", "", "3", "", "#", "", "#", "", "4", "", "", "", "", "", "#", "", "#", "", "5", "", "", "", ""]
+    .map(function (c) { return c === "#" ? '<i class="k"></i>' : "<i>" + c + "</i>"; }).join("") + '</div>';
+
+  /* ---------- The demo edition: sample stories and a back page ---------- */
   var PAGES = [
     { story: 0, html: strip("Field Notes", "22 Dec 2026") +
       '<h4>Workflows that write their own documentation</h4>' +
@@ -113,7 +120,18 @@
       '<p class="lead">Calm software does what you asked, then gets out of the way. A few of the habits we keep coming back to:</p>' +
       '<ul><li>It finishes. Lists have an end.</li><li>It keeps your place without being asked.</li><li>It moves only when you move it.</li><li>It works the same tomorrow.</li><li>It sends nothing about you anywhere.</li></ul>' +
       '<p>The rest are in the full story.</p>' },
-    { end: true, html: '<div class="bl">The Hinge Times</div><p>That\'s the end of today\'s edition.</p><p>8 pages · tap Update for new stories</p>' }
+    { story: 4, html: own() +
+      '<div class="bp-title">The Back Page</div>' +
+      '<div class="bp-h">Your stars</div><h5 class="bp-sign">Capricorn</h5>' +
+      '<p>The day begins in the middle, so do not worry about the beginning. Take the longer way home if the light is good.</p>' +
+      '<div class="bp-h">On this day, 22 December</div>' +
+      '<p class="bp-ev"><b>1808</b> Beethoven\'s Fifth Symphony is heard for the first time, in a cold theatre in Vienna.</p>' +
+      '<p class="bp-ev"><b>1937</b> The Lincoln Tunnel opens to traffic between New York and New Jersey.</p>' },
+    { story: 5, html: own() +
+      '<div class="bp-h">Sudoku</div>' + SUDOKU +
+      '<div class="bp-h">The Mini Crossword</div><div class="bp-cw">' + MINI +
+      '<div><b>Across</b><br>1 It comes from cane<br>4 The Pacific is one<br>5 After eighth<br><b>Down</b><br>1 It stirs the tea<br>2 Colour of grass<br>3 Big cattle farm</div></div>' },
+    { end: true, html: '<div class="bl">The Hinge Times</div><p>That\'s the end of today\'s edition.</p><p>9 pages · tap Update for new stories</p>' }
   ];
   var N = PAGES.length;
   var STORY_START = [0, 2, 4, 6];
@@ -258,6 +276,8 @@
       '<div class="fr-top"><span>Vol. I · No. ' + no + ' · ★ Starred</span><span>Update · Sources · Aa</span></div>' +
       '<div class="fr-mast">The Hinge Times</div>' +
       '<div class="fr-date"><span>' + date + '</span><span>Edition of 07:30 · 14 stories</span></div>' +
+      '<div class="fr-back"><b>Back page</b>' + [["Sudoku", 8], ["Crossword", 8], ["Your stars", 7], ["On this day", 7]]
+        .map(function (x) { return '<button type="button" data-page="' + x[1] + '">' + x[0] + '</button>'; }).join("") + '</div>' +
       '<div class="fr-grid">' +
         '<div class="fr-lead"><article data-story="2"><div class="fr-kick">Pocket Press</div><h4>Why the hinge makes a good spine</h4>' +
           fig("fold") + '<p>Open a foldable and you are holding something the shape of a small book. A paper uses it as it is: a left page, a right page, and a fold between them.</p></article></div>' +
@@ -276,6 +296,13 @@
         '<li data-story="3">Share a site from Chrome to add it as a source</li>' +
         '<li data-story="1">Star a story to keep it after it leaves the feed</li>' +
       '</ul></div>';
+    front.querySelectorAll("[data-page]").forEach(function (a) {
+      a.addEventListener("click", function () {
+        i = +a.getAttribute("data-page");
+        if (!folded() && i % 2) i -= 1;
+        setMode("pages");
+      });
+    });
     front.querySelectorAll("[data-story]").forEach(function (a) {
       a.addEventListener("click", function () {
         var st = +a.getAttribute("data-story");
