@@ -59,7 +59,7 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
-    testOptions { unitTests { isIncludeAndroidResources = true; all { it.systemProperty("robolectric.pixelCopyRenderMode", "hardware"); it.testLogging.showStandardStreams = true; it.maxHeapSize = "3g" } } }
+    testOptions { unitTests { isIncludeAndroidResources = true; all { it.systemProperty("robolectric.pixelCopyRenderMode", "hardware"); it.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2"); it.testLogging.showStandardStreams = true; it.testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL; it.maxHeapSize = "3g" } } }
     buildFeatures {
         compose = true
     }
