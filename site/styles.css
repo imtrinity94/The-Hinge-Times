@@ -344,10 +344,10 @@ nav { align-items: center; }
 .a-sky svg { width: 116px; }
 .a-sky .cld { fill: var(--paper); animation: drift 9s ease-in-out infinite; }
 @keyframes drift { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(5px); } }
-.a-cut .cut { width: 112px; padding: 12px 11px; background: var(--sheet); transform: rotate(-3deg); filter: drop-shadow(0 3px 4px rgba(0,0,0,.25));
+.a-cut .cut { width: 112px; padding: 12px 11px; background: #efe3c8; transform: rotate(-3deg);
   clip-path: polygon(0 3%, 8% 0, 17% 4%, 29% 1%, 41% 4%, 55% 0, 68% 3%, 80% 0, 91% 4%, 100% 1%, 98% 22%, 100% 41%, 98% 63%, 100% 82%, 98% 98%, 86% 96%, 73% 100%, 60% 96%, 47% 99%, 33% 96%, 20% 100%, 9% 97%, 1% 100%, 2% 78%, 0 57%, 2% 35%); }
-.a-cut b { display: block; height: 9px; width: 78%; background: var(--ink); margin-bottom: 9px; }
-.a-cut i { display: block; height: 5px; background: var(--rule); margin-top: 6px; }
+.a-cut b { display: block; height: 9px; width: 78%; background: #1a1a1a; margin-bottom: 9px; }
+.a-cut i { display: block; height: 5px; background: #c9bd9f; margin-top: 6px; }
 .a-cut .hl { background: linear-gradient(#d9b85c, #d9b85c) no-repeat left / 100% 100%; animation: mark 6s ease infinite; }
 @keyframes mark { 0%, 12% { background-size: 0 100%; } 34%, 100% { background-size: 100% 100%; } }
 @media (prefers-reduced-motion: reduce) { .a-sudoku .sud i:empty::after { opacity: .75; animation: none !important; } }

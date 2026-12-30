@@ -142,7 +142,12 @@ internal fun SpecialPage(page: PaperPage, m: PageMetrics, areas: PageAreas, back
             val stars = page is BackPage && BackPart.STARS in page.parts
             val history = page is BackPage && BackPart.ON_THIS_DAY in page.parts
             Text(
-                listOfNotNull("The stars are written for fun.".takeIf { stars }, "History from Wikipedia, CC BY-SA 4.0.".takeIf { history }).joinToString(" "),
+                when {
+                    // The credit has to be readable in full, so on a shared page the stars give way.
+                    history -> "History from Wikipedia, CC BY-SA 4.0"
+                    stars -> "The stars are written for fun."
+                    else -> ""
+                },
                 fontFamily = Tinos, fontStyle = FontStyle.Italic, fontSize = 11.sp, color = InkSoft, maxLines = 1,
                 overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
             )
