@@ -2,6 +2,10 @@
 
 All notable changes to The Hinge Times. Newest first.
 
+## 0.17.1 — 2026-12-30
+
+- **Links to the back page.** A row under the masthead opens the sudoku, the crossword, your stars or On this day directly. Parts you have switched off are left out.
+
 ## 0.17.0 — 2026-12-30
 
 **The back page**, at the end of the paper:

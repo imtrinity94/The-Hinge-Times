@@ -407,6 +407,7 @@ private fun App(vm: AppViewModel, extras: ExtrasViewModel, saved: ReadingSetting
                         onOpenStarred = { starredFrom = "front"; vm.readStarred(); open("reader") },
                         almanac = if (Part.WEATHER in parts) remember(today, parts.city, weather) { almanacFor(today, parts.city, weather) } else null,
                         onChooseCity = { askCity = true; open("settings") },
+                        back = remember(plan, paper) { backLinks(plan, paper) },
                         inside = if (Part.INSIDE in parts) remember(front, edition, plan, paper) { insideToday(front, edition, plan, paper) } else emptyList(),
                         pageOf = if (Part.INSIDE in parts) paper?.pageOf.orEmpty() else emptyMap(),
                         onOpenPage = { n -> vm.showAll(); vm.setPage(n - 1); open("reader") },
@@ -507,7 +508,7 @@ private sealed interface Over {
     data class Cutting(val article: Article, val near: String?) : Over
 }
 
-/** The "Inside today" box: sections, stories that aren't at the top of the front page, and the back page. */
+/** The "Inside today" box: sections, and stories that aren't at the top of the front page. */
 private fun insideToday(front: FrontEdition, edition: List<Article>, plan: PaperPlan, paper: SetPaper?): List<InsideLine> {
     if (edition.isEmpty()) return emptyList()
     val top = (listOfNotNull(front.lead) + front.side).map { it.article.id }.toSet()
@@ -520,17 +521,11 @@ private fun insideToday(front: FrontEdition, edition: List<Article>, plan: Paper
     }.take(3)
     val stories = (front.row1 + front.row2 + front.brief).map { it.article }.filter { it.id !in top }.take(4 - sections.size.coerceAtMost(2))
         .map { InsideLine(it.title, paper?.pageOf?.get(it.id) ?: 0) }
-    val names = plan.back.map {
-        when (it) {
-            BackPart.SUDOKU -> 0 to "sudoku"
-            BackPart.CROSSWORD -> 1 to "crossword"
-            BackPart.STARS -> 2 to "your stars"
-            BackPart.ON_THIS_DAY -> 3 to "on this day"
-        }
-    }.sortedBy { it.first }.map { it.second }
-    val backLine = if (names.isEmpty()) null else InsideLine(
-        (if (names.size == 1) names[0] else names.dropLast(1).joinToString(", ") + " and " + names.last()).replaceFirstChar { it.uppercase() },
-        paper?.pages?.firstOrNull { it is BackPage }?.number ?: 0,
-    )
-    return stories + sections + listOfNotNull(backLine)
+    return stories + sections
 }
+
+/** The links under the masthead: each part of the back page and the page it is printed on (0 until the paper is set). */
+private fun backLinks(plan: PaperPlan, paper: SetPaper?): List<InsideLine> =
+    listOf(BackPart.SUDOKU to "Sudoku", BackPart.CROSSWORD to "Crossword", BackPart.STARS to "Your stars", BackPart.ON_THIS_DAY to "On this day")
+        .filter { it.first in plan.back }
+        .map { (part, name) -> InsideLine(name, paper?.pages?.firstOrNull { it is BackPage && part in it.parts }?.number ?: 0) }
