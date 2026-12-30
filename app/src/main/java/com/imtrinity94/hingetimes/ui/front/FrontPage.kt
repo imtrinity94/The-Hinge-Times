@@ -29,6 +29,7 @@ import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
@@ -40,6 +41,8 @@ import androidx.compose.ui.layout.LayoutModifier
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.layout.Placeable
+import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
 import kotlin.math.min
@@ -71,6 +74,7 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import kotlin.math.abs
 
 /**
  * The front page: masthead, date line, a lead story, stories beside it, ruled rows of columns and In brief.
@@ -131,37 +135,15 @@ fun FrontPage(
                 )
             }
             val lead = edition.lead
-            if (lead != null) {
-                if (wide) WideLead(lead, edition.side, inside, onOpenPage, family, k, onOpen)
-                else {
+            if (wide) {
+                if (lead != null) BalancedTop(lead, edition, inside, onOpenPage, family, k, onOpen) { used ->
+                    WideRest(edition, used, veryWide, family, k, onOpen)
+                }
+            } else {
+                if (lead != null) {
                     NarrowStory(lead, family, k, true, onOpen)
                     if (inside.isNotEmpty()) InsideToday(inside, family, k, onOpenPage)
                 }
-            }
-            if (wide) {
-                if (edition.row1.isNotEmpty()) {
-                    HorizontalDivider(color = Ink, thickness = 3.dp)
-                    val cols = if (veryWide) 4 else 2
-                    edition.row1.chunked(cols).forEachIndexed { i, chunk ->
-                        if (i > 0) HorizontalDivider(color = Rule)
-                        ColumnsRow(chunk.map { s -> @Composable { StoryBlock(s, family, k, 18f, pictureH = 110.dp, onOpen = onOpen) } }, cols)
-                    }
-                }
-                if (edition.row2.isNotEmpty() || edition.brief.isNotEmpty()) {
-                    HorizontalDivider(color = Ink, thickness = 1.dp)
-                    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
-                        edition.row2.getOrNull(0)?.let { s ->
-                            Box(Modifier.weight(4f)) { StoryBlock(s, family, k, 20f, pictureH = 140.dp, onOpen = onOpen) }
-                            VerticalDivider(color = Rule, modifier = Modifier.padding(horizontal = 10.dp))
-                        }
-                        edition.row2.getOrNull(1)?.let { s ->
-                            Box(Modifier.weight(5f)) { StoryBlock(s, family, k, 22f, pictureH = null, onOpen = onOpen) }
-                            VerticalDivider(color = Rule, modifier = Modifier.padding(horizontal = 10.dp))
-                        }
-                        Box(Modifier.weight(3f)) { Brief(edition.brief, family, k, onOpen) }
-                    }
-                }
-            } else {
                 (edition.side + edition.row1 + edition.row2).forEach { s ->
                     HorizontalDivider(color = Rule)
                     NarrowStory(s, family, k, false, onOpen)
@@ -319,42 +301,150 @@ private fun ProfileTabs(profiles: List<Profile>, selected: String?, onSelect: (S
     }
 }
 
+/** The lead story of a wide front page: its headline, picture and summary together. */
 @Composable
-private fun WideLead(lead: FrontStory, side: List<FrontStory>, inside: List<InsideLine>, onOpenPage: (Int) -> Unit, family: FontFamily, k: Float, onOpen: (Article) -> Unit) {
+private fun WideLead(lead: FrontStory, family: FontFamily, k: Float, onOpen: (Article) -> Unit) {
     val hasPicture = lead.picture != null
-    // The lead is one story in the wide left column (its headline, picture and summary together);
-    // different stories run down the right-hand column, so no story appears twice at the top.
-    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
-        Column(
-            Modifier.weight(if (side.isEmpty() && inside.isEmpty()) 1f else 7f).clickable(role = Role.Button) { onOpen(lead.article) },
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Kicker(lead.article.source)
-            val size = leadSize(lead.article.title, if (hasPicture) 0.78f else 0.9f) * k
-            Text(
-                lead.article.title, fontFamily = family, fontWeight = FontWeight.Bold, fontSize = size.sp, lineHeight = (size * 1.1f).sp,
-                color = Ink, maxLines = 4, overflow = TextOverflow.Ellipsis,
+    Column(
+        Modifier.fillMaxWidth().clickable(role = Role.Button) { onOpen(lead.article) },
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Kicker(lead.article.source)
+        val size = leadSize(lead.article.title, if (hasPicture) 0.78f else 0.9f) * k
+        Text(
+            lead.article.title, fontFamily = family, fontWeight = FontWeight.Bold, fontSize = size.sp, lineHeight = (size * 1.1f).sp,
+            color = Ink, maxLines = 4, overflow = TextOverflow.Ellipsis,
+        )
+        lead.picture?.let { Picture(it.url, it.w, it.h, lead, maxH = 360.dp) }
+        if (lead.summary.isNotBlank()) {
+            if (hasPicture) Body(lead.summary, family, k, 16f)
+            else Text(
+                "\u201c${lead.summary}\u201d", fontFamily = family, fontStyle = FontStyle.Italic, fontSize = (20f * k).sp,
+                lineHeight = (28f * k).sp, color = InkSoft, modifier = Modifier.padding(vertical = 4.dp),
             )
-            lead.picture?.let { Picture(it.url, it.w, it.h, lead, maxH = 360.dp) }
-            if (lead.summary.isNotBlank()) {
-                if (hasPicture) Body(lead.summary, family, k, 16f)
-                else Text(
-                    "\u201c${lead.summary}\u201d", fontFamily = family, fontStyle = FontStyle.Italic, fontSize = (20f * k).sp,
-                    lineHeight = (28f * k).sp, color = InkSoft, modifier = Modifier.padding(vertical = 4.dp),
-                )
-            }
-            if (lead.article.id in LocalPageOf.current) PageRef(lead.article, "Continued on page")
-            else Text("Continued in the paper \u203a", fontFamily = Tinos, fontStyle = FontStyle.Italic, fontSize = 13.sp, color = InkSoft)
         }
-        if (side.isNotEmpty() || inside.isNotEmpty()) {
-            VerticalDivider(color = Rule, modifier = Modifier.padding(horizontal = 14.dp))
-            Column(Modifier.weight(5f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (inside.isNotEmpty()) InsideToday(inside, family, k, onOpenPage)
-                side.forEachIndexed { i, s ->
-                    if (i > 0) HorizontalDivider(color = Rule)
-                    StoryBlock(s, family, k, if (i == 0) 21f else 18f, pictureH = if (i == 0) 150.dp else null, onOpen = onOpen, maxLines = 4)
-                }
+        if (lead.article.id in LocalPageOf.current) PageRef(lead.article, "Continued on page")
+        else Text("Continued in the paper \u203a", fontFamily = Tinos, fontStyle = FontStyle.Italic, fontSize = 13.sp, color = InkSoft)
+    }
+}
+
+/** A story set in one of the two top columns, with or without its picture. */
+private data class Slot(val story: FrontStory, val picture: Boolean, val left: Boolean)
+
+/** Remembers which story went where, so a picture that arrives late never moves a story to the other column. */
+private class TopPlan { var slots: List<Slot>? = null }
+
+/**
+ * The top of a wide front page: two columns that end at about the same height. The lead opens the left one and
+ * "Inside today" the right one; after that each story goes to the shorter column, and stories from the rows below
+ * fill what gap is left. [rest] is set underneath, and is told which stories were used here.
+ */
+@Composable
+private fun BalancedTop(
+    lead: FrontStory, edition: FrontEdition, inside: List<InsideLine>, onOpenPage: (Int) -> Unit,
+    family: FontFamily, k: Float, onOpen: (Article) -> Unit, rest: @Composable (used: Set<String>) -> Unit,
+) {
+    val density = LocalDensity.current
+    val numbered = LocalPageOf.current.isNotEmpty()
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val plan = remember(edition, inside.size, family, k, density, maxWidth, numbered) { TopPlan() }
+        SubcomposeLayout(Modifier.fillMaxWidth()) { c ->
+            val gutter = 29.dp.roundToPx()
+            val space = 12.dp.roundToPx()
+            val w = c.maxWidth
+            val leftW = (w - gutter) * 7 / 12
+            val rightW = w - gutter - leftW
+            val x = intArrayOf(0, leftW + gutter)
+            val y = intArrayOf(0, 0)
+            val placed = mutableListOf<Triple<Placeable, Int, Int>>()
+
+            fun set(p: Placeable, col: Int) {
+                placed += Triple(p, x[col], y[col])
+                y[col] += p.height + space
             }
+            fun wide(col: Int) = Constraints(minWidth = if (col == 0) leftW else rightW, maxWidth = if (col == 0) leftW else rightW)
+            // A story may be tried more than once while the gap is filled, but can only be set once per pass.
+            val tried = HashMap<Slot, Placeable>()
+            fun story(s: Slot, ruled: Boolean): Placeable = tried.getOrPut(s) { subcompose(Triple(s.story.article.id, s.picture, s.left)) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (ruled) HorizontalDivider(color = Rule)
+                    StoryBlock(s.story, family, k, if (s.left) 21f else 18f, pictureH = if (s.picture) 150.dp else null, onOpen = onOpen, maxLines = 4)
+                }
+            }.first().measure(wide(if (s.left) 0 else 1)) }
+
+            set(subcompose("lead") { WideLead(lead, family, k, onOpen) }.first().measure(wide(0)), 0)
+            if (inside.isNotEmpty()) set(subcompose("inside") { InsideToday(inside, family, k, onOpenPage) }.first().measure(wide(1)), 1)
+
+            val known = plan.slots
+            val slots = mutableListOf<Slot>()
+            fun put(s: Slot, p: Placeable) { slots += s; set(p, if (s.left) 0 else 1) }
+            if (known != null) known.forEach { s -> put(s, story(s, y[if (s.left) 0 else 1] > 0)) }
+            else {
+                edition.side.forEachIndexed { i, st ->
+                    val left = y[0] < y[1]
+                    val s = Slot(st, picture = i == 0 && st.picture != null, left = left)
+                    put(s, story(s, y[if (left) 0 else 1] > 0))
+                }
+                // Whatever best fills the gap that is left, as long as it makes the columns more even.
+                val pool = edition.row1.toMutableList()
+                while (pool.isNotEmpty()) {
+                    val left = y[0] < y[1]
+                    val gap = abs(y[0] - y[1])
+                    if (gap < 56.dp.roundToPx()) break
+                    val best = pool.flatMap { st ->
+                        val sized = st.picture?.let { it.w > 0 && it.h > 0 } == true
+                        listOf(false, true).filter { !it || sized }.map { Slot(st, it, left) }
+                    }.map { it to story(it, true) }.minByOrNull { (_, p) -> abs(gap - p.height - space) } ?: break
+                    if (abs(gap - best.second.height - space) >= gap) break
+                    put(best.first, best.second)
+                    pool.remove(best.first.story)
+                }
+                plan.slots = slots.toList()
+            }
+
+            val topH = maxOf(y[0], y[1]) - space
+            val rule = subcompose("rule") { VerticalDivider(color = Rule) }.first().measure(Constraints.fixedHeight(topH.coerceAtLeast(0)))
+            val under = subcompose("rest") { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { rest(slots.map { it.story.article.id }.toSet()) } }
+                .first().measure(Constraints(minWidth = w, maxWidth = w))
+            val total = topH + if (under.height > 0) space + under.height else 0
+            layout(w, total) {
+                placed.forEach { (p, px, py) -> p.place(px, py) }
+                rule.place(leftW + gutter / 2, 0)
+                under.place(0, topH + space)
+            }
+        }
+    }
+}
+
+/** The rows of columns and In brief, without the stories already [used] at the top. */
+@Composable
+private fun WideRest(edition: FrontEdition, used: Set<String>, veryWide: Boolean, family: FontFamily, k: Float, onOpen: (Article) -> Unit) {
+    val cols = if (veryWide) 4 else 2
+    val left = edition.row1.filter { it.article.id !in used }
+    // Only full rows; a story that would stand beside an empty column goes to In brief.
+    val rows = left.take(left.size / cols * cols)
+    val brief = left.drop(rows.size) + edition.brief
+    if (rows.isNotEmpty()) {
+        HorizontalDivider(color = Ink, thickness = 3.dp)
+        rows.chunked(cols).forEachIndexed { i, chunk ->
+            if (i > 0) HorizontalDivider(color = Rule)
+            // Two stories side by side both show a picture, or neither does, so they end close together.
+            val pictures = veryWide || chunk.all { it.picture != null }
+            ColumnsRow(chunk.map { s -> @Composable { StoryBlock(s, family, k, 18f, pictureH = if (pictures) 110.dp else null, onOpen = onOpen) } }, cols)
+        }
+    }
+    val row2 = edition.row2
+    if (row2.isNotEmpty()) {
+        HorizontalDivider(color = Ink, thickness = 1.dp)
+        val pictures = row2.all { it.picture != null }
+        ColumnsRow(row2.map { s -> @Composable { StoryBlock(s, family, k, 20f, pictureH = if (pictures) 140.dp else null, onOpen = onOpen) } }, row2.size)
+    }
+    if (brief.isNotEmpty()) {
+        HorizontalDivider(color = Ink, thickness = 1.dp)
+        Kicker("In brief")
+        brief.chunked(cols).forEachIndexed { i, chunk ->
+            if (i > 0) HorizontalDivider(color = Rule)
+            ColumnsRow(chunk.map { s -> @Composable { BriefLine(s, family, k, onOpen) } }, cols)
         }
     }
 }
@@ -413,14 +503,19 @@ private fun Brief(stories: List<FrontStory>, family: FontFamily, k: Float, onOpe
         Kicker("In brief")
         stories.forEachIndexed { i, s ->
             if (i > 0) HorizontalDivider(color = Rule)
-            Column(Modifier.fillMaxWidth().clickable(role = Role.Button) { onOpen(s.article) }) {
-                Text(
-                    s.article.title, fontFamily = family, fontSize = (14f * k).sp, lineHeight = (19f * k).sp, color = Ink,
-                    maxLines = 3, overflow = TextOverflow.Ellipsis,
-                )
-                Text(s.article.source, fontFamily = Tinos, fontStyle = FontStyle.Italic, fontSize = 11.sp, color = InkSoft)
-            }
+            BriefLine(s, family, k, onOpen)
         }
+    }
+}
+
+@Composable
+private fun BriefLine(s: FrontStory, family: FontFamily, k: Float, onOpen: (Article) -> Unit) {
+    Column(Modifier.fillMaxWidth().clickable(role = Role.Button) { onOpen(s.article) }) {
+        Text(
+            s.article.title, fontFamily = family, fontSize = (14f * k).sp, lineHeight = (19f * k).sp, color = Ink,
+            maxLines = 3, overflow = TextOverflow.Ellipsis,
+        )
+        Text(s.article.source, fontFamily = Tinos, fontStyle = FontStyle.Italic, fontSize = 11.sp, color = InkSoft)
     }
 }
 

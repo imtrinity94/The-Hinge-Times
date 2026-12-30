@@ -5,6 +5,7 @@ All notable changes to The Hinge Times. Newest first.
 ## 0.17.1 — 2026-12-30
 
 - **Links to the back page.** A row under the masthead opens the sudoku, the crossword, your stars or On this day directly. Parts you have switched off are left out.
+- **No more empty column.** On an open foldable or a tablet, the two columns at the top of the front page now end at about the same height: stories fill the space under a short lead. In brief runs the full width.
 
 ## 0.17.0 — 2026-12-30
 
