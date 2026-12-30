@@ -87,7 +87,8 @@ fun OuterPage() {
         Box(
             Modifier.fillMaxSize()
                 .offset(x = (minute % 5 - 2).dp, y = (minute / 5 % 5 - 2).dp)
-                .padding(unit * 0.07f),
+                .padding(unit * 0.07f)
+                .padding(top = 14.dp), // Clear of the camera hole.
         ) {
             // Everything in this column, border included, is one stamp: its shape is what gets the gold.
             Column(
