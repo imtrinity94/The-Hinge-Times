@@ -79,8 +79,8 @@ class PaperPictures {
         val feeds = listOf("The Mountain Post", "Rail Weekly", "Town Notes", "Field Journal").mapIndexed { i, t -> Feed("https://f$i.invalid/feed", t, "https://f$i.invalid") }
         val list = names.mapIndexed { i, t ->
             val fd = feeds[i % 4]
-            Article("id$i", fd.feedUrl, fd.title, t, "https://example.com/$i", now - i * 3_600_000L, "", buildList {
-                repeat(if (i == 0) 8 else 1) { r -> add(Block.Para(p[r % 4])); if (r == 1) add(Block.Image(f.toURI().toString().replace("file:/", "file:///"), "The upper huts at sunrise.", 900, 600)); add(Block.Para(p[(r + 1) % 4])) }
+            Article("id$i", fd.feedUrl, fd.title, t, "https://example.com/$i", now - i * 3_600_000L, if (i == 0) "One valley, two weeks of cloud, and a morning worth the wait." else "", buildList {
+                repeat(if (i == 0) 8 else 1) { r -> add(Block.Para(p[r % 4])); if (r == 1 || (i > 0 && i % 3 != 0)) add(Block.Image(f.toURI().toString().replace("file:/", "file:///"), "The upper huts at sunrise.", 900, 600)); add(Block.Para(p[(r + 1) % 4])) }
             })
         }
         FeedRepository(app).run { saveFeeds(feeds); saveArticles(list); saveStarred(listOf(list[0], list[5])); saveProfiles(listOf(Profile("t", "Tech", setOf(feeds[3].feedUrl)))) }
@@ -130,7 +130,7 @@ class PaperPictures {
     }
 
     @Test @Config(qualifiers = "w832dp-h750dp-land-xhdpi") fun open() {
-        seed("SEPIA", true); print("open-1front")
+        seed("SEPIA", true); print("open-1front"); repeat(2) { n -> rule.onAllNodes(hasText("First light", substring = true)).onFirst().let { }; scenario.onActivity { a -> val v = a.window.decorView; val t = android.os.SystemClock.uptimeMillis(); fun ev(k: Int, y: Float, dt: Long) { val e = android.view.MotionEvent.obtain(t, t + dt, k, 700f, y, 0); v.dispatchTouchEvent(e); e.recycle() }; ev(0, 1350f, 0); for (q in 1..20) ev(2, 1350f - 55f * q, q * 40L); ev(2, 250f, 1200L); ev(1, 250f, 1400L) }; print("open-1scroll$n") }; scenario.recreate(); settle()
         tap("First light over"); print("open-2story"); tapAt(700f, 400f); print("open-3next")
         rule.runOnUiThread { scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() } }; settle()
         tap("Tech:"); print("open-4section")
