@@ -136,7 +136,7 @@ class PaperPictures {
         tap("Tech:"); print("open-4section")
         rule.runOnUiThread { scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() } }; settle()
         tap("Sudoku, crossword"); print("open-5back")
-        tapAt(700f, 200f); print("open-6")
+        tapAt(700f, 200f); print("open-6"); tapAt(700f, 200f); print("open-7")
         rule.runOnUiThread { scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() } }; settle()
     }
 
