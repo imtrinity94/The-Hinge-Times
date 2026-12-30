@@ -87,7 +87,7 @@ The paper keeps the everyday things to a plain tap, and puts the extras behind a
 
 Unfold and the paper opens as a two-page spread with the hinge as the spine; fold it and the same edition carries on one page at a time on the cover screen, at the same place. On a folded foldable the front page offers a small reminder to unfold, which you can dismiss for the day or for good.
 
-With **Aa → Front page on the outer screen** switched on, the outer screen shows the logo, the name and the date while you read on the open phone. This only works on phones that let apps use both screens at once; the note under the switch says whether yours does.
+With **Aa → Front page on the outer screen** switched on, the outer screen shows today's front page while you read on the open phone: the lead story with its picture, and In brief. After 30 seconds only the name and date stay, dim on black; a tap brings the page back. This only works on phones that let apps use both screens at once; the note under the switch says whether yours does.
 
 ### Google Play
 

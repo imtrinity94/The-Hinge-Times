@@ -346,7 +346,7 @@ private fun Brief(stories: List<FrontStory>, family: FontFamily, k: Float, onOpe
  * Unknown sizes get a 16:10 box with the picture fitted inside it.
  */
 @Composable
-private fun Picture(url: String, w: Int, h: Int, s: FrontStory, maxH: Dp) {
+internal fun Picture(url: String, w: Int, h: Int, s: FrontStory, maxH: Dp) {
     val pal = LocalPalette.current
     // Width / height of the picture; unknown sizes get a 16:10 box. Plain modifiers (no BoxWithConstraints),
     // so the ruled rows can measure it.
@@ -361,7 +361,7 @@ private fun Picture(url: String, w: Int, h: Int, s: FrontStory, maxH: Dp) {
 }
 
 @Composable
-private fun Body(text: String, family: FontFamily, k: Float, size: Float, maxLines: Int = Int.MAX_VALUE) {
+internal fun Body(text: String, family: FontFamily, k: Float, size: Float, maxLines: Int = Int.MAX_VALUE) {
     Text(
         text, fontFamily = family, fontSize = (size * k).sp, lineHeight = (size * 1.45f * k).sp, color = Ink,
         textAlign = TextAlign.Justify, maxLines = maxLines, overflow = TextOverflow.Ellipsis,
@@ -369,7 +369,7 @@ private fun Body(text: String, family: FontFamily, k: Float, size: Float, maxLin
 }
 
 @Composable
-private fun Kicker(text: String) {
+internal fun Kicker(text: String) {
     Text(
         text.uppercase(), fontFamily = Tinos, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 1.4.sp,
         color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -377,7 +377,7 @@ private fun Kicker(text: String) {
 }
 
 @Composable
-private fun Small(text: String, modifier: Modifier, center: Boolean = false, end: Boolean = false) {
+internal fun Small(text: String, modifier: Modifier, center: Boolean = false, end: Boolean = false) {
     Text(
         text.uppercase(), fontFamily = Tinos, fontSize = 11.sp, letterSpacing = 1.2.sp, color = InkSoft,
         maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -394,7 +394,7 @@ private fun HeaderLink(label: String, enabled: Boolean, onClick: () -> Unit) {
 }
 
 /** Lead headline size steps down with length, so it stays within three lines. */
-private fun leadSize(title: String, factor: Float): Float = factor * when {
+internal fun leadSize(title: String, factor: Float): Float = factor * when {
     title.length <= 50 -> 46f
     title.length <= 80 -> 40f
     title.length <= 110 -> 34f
