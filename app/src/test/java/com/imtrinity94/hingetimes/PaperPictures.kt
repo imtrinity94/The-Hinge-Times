@@ -10,6 +10,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
@@ -86,7 +87,14 @@ class PaperPictures {
         app.getSharedPreferences("hinge_times", Context.MODE_PRIVATE).edit().putString("theme", theme).putString("tone", "ORIGINAL").putString("sign", "CAPRICORN")
             .putString("city", "New Delhi\tDelhi, India\tIN\t28.61\t77.21\tAsia/Kolkata").putBoolean("part.SECTIONS", sections).putBoolean("part.PULL_QUOTES", true).commit()
         scenario = ActivityScenario.launch(MainActivity::class.java)
-        settle(); settle(); Thread.sleep(2500); settle()
+        settle()
+        scenario.onActivity { a ->
+            val v = androidx.lifecycle.ViewModelProvider(a)
+            println("LIVE theme $theme saved " + a.getSharedPreferences("hinge_times", Context.MODE_PRIVATE).getString("theme", "?") + " shown " + v[AppViewModel::class.java].reading.value.theme)
+            v[AppViewModel::class.java].setTheme(com.imtrinity94.hingetimes.ui.theme.PaperTheme.valueOf(theme))
+            v[ExtrasViewModel::class.java].setPart(Part.SECTIONS, sections)
+        }
+        settle(); Thread.sleep(2500); settle()
     }
 
     private fun tap(text: String) { rule.onAllNodes(hasText(text, substring = true)).onFirst().let { n -> runCatching { n.performScrollTo() }; n.performClick() }; settle() }
@@ -110,7 +118,7 @@ class PaperPictures {
         tapAt(200f, 250f); print("back-3sudoku")
         rule.onAllNodes(hasContentDescription("Sudoku grid")).onFirst().performTouchInput { click(Offset(width * .5f, height * .5f)) }
         rule.onAllNodes(hasContentDescription("7")).onFirst().performClick(); tap("Check my numbers"); print("back-4played")
-        tap("Yesterday"); print("back-5answer"); tap("Back to the paper")
+        rule.onAllNodes(hasText("Yesterday", substring = true)).onLast().performClick(); print("back-5answer"); tap("Back to the paper")
         tapAt(200f, 640f); print("back-6crossword")
         listOf("P", "A", "N").forEach { rule.onAllNodes(hasContentDescription(it)).onFirst().performClick() }; print("back-7typed")
     }
