@@ -79,6 +79,8 @@ fun SettingsScreen(
     onOuterPage: (Boolean) -> Unit = {},
     starredCount: Int = 0,
     onOpenStarred: () -> Unit = {},
+    /** The switches for the parts of the paper. */
+    parts: @Composable () -> Unit = {},
 ) {
     // The slider moves a local value; the pages are only re-set when the finger lifts.
     var scale by remember { mutableFloatStateOf(settings.textScale) }
@@ -95,6 +97,7 @@ fun SettingsScreen(
             Row(Modifier.fillMaxSize()) {
                 Column(Modifier.weight(1f).fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)) {
                     Controls(settings, scale, { scale = it }, onTheme, onFont, onTextScale, onKeepAwake, outerNote, onOuterPage)
+                    parts()
                     StarredLink(starredCount, onOpenStarred)
                 }
                 VerticalDivider(color = Rule, modifier = Modifier.padding(vertical = 24.dp))
@@ -105,6 +108,7 @@ fun SettingsScreen(
                 Controls(settings, scale, { scale = it }, onTheme, onFont, onTextScale, onKeepAwake, outerNote, onOuterPage)
                 Spacer(Modifier.height(20.dp))
                 Preview(settings.font, scale)
+                parts()
                 StarredLink(starredCount, onOpenStarred)
             }
         }

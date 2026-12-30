@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -22,6 +23,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -50,15 +53,28 @@ private val dateFormat = SimpleDateFormat("d MMM yyyy", Locale.ENGLISH)
  * otherwise a blank sheet (the empty right-hand page after an odd end page).
  */
 @Composable
-fun NewsPage(spec: PageSpec?, m: PageMetrics, totalPages: Int, endNote: String? = null, starred: Boolean = false) {
+fun NewsPage(
+    page: PaperPage?,
+    m: PageMetrics,
+    totalPages: Int,
+    endNote: String? = null,
+    starred: Boolean = false,
+    areas: PageAreas = remember { PageAreas() },
+    back: BackContent? = null,
+) {
     val d = LocalDensity.current
     val pal = LocalPalette.current
     val ink = pal.ink
     val pageW = with(d) { m.pageW.toDp() }
     val pageH = with(d) { m.pageH.toDp() }
     Box(Modifier.size(pageW, pageH).background(pal.paper)) {
-        if (spec == null) {
+        if (page == null) {
             if (endNote != null) EndPage(totalPages, endNote)
+            return@Box
+        }
+        val spec = page as? PageSpec
+        if (spec == null) {
+            SpecialPage(page, m, areas, back)
             return@Box
         }
         val padX = with(d) { m.padX.toDp() }
@@ -82,10 +98,11 @@ fun NewsPage(spec: PageSpec?, m: PageMetrics, totalPages: Int, endNote: String? 
                 )
                 val date = if (spec.article.dateMillis > 0) dateFormat.format(Date(spec.article.dateMillis)).uppercase() else ""
                 Text(date, fontFamily = Tinos, fontSize = 11.sp, letterSpacing = 1.4.sp, color = Ink)
-                // Tap to star the story (the tap is handled by the reader; this only shows the state).
+                // Tap the scissors for a cutting, or the star to keep the story (the reader handles the taps).
+                Scissors(pal.inkSoft, Modifier.padding(start = 14.dp).size(17.dp))
                 Text(
                     if (starred) "\u2605" else "\u2606", fontFamily = Tinos, fontSize = 16.sp,
-                    color = if (starred) Ink else InkSoft, modifier = Modifier.padding(start = 10.dp),
+                    color = if (starred) Ink else InkSoft, modifier = Modifier.padding(start = 22.dp),
                 )
             }
             Spacer(Modifier.height(with(d) { m.stripGap.toDp() }))
@@ -104,6 +121,19 @@ fun NewsPage(spec: PageSpec?, m: PageMetrics, totalPages: Int, endNote: String? 
                             }
                         )
                         is ImagePiece -> Picture(piece, m, Modifier.fillMaxWidth().height(h))
+                        is DropCapPiece -> Canvas(Modifier.fillMaxWidth().height(h)) {
+                            // The letter stands on the third line.
+                            drawText(piece.cap, topLeft = Offset(0f, piece.beside.getLineBaseline(DropCapPiece.LINES - 1) - piece.cap.firstBaseline))
+                            clipRect(bottom = piece.besideH) { drawText(piece.beside, topLeft = Offset(piece.indent, 0f)) }
+                            if (piece.rest != null && piece.restH > 0f) {
+                                clipRect(top = piece.besideH, bottom = piece.height) { drawText(piece.rest, topLeft = Offset(0f, piece.besideH)) }
+                            }
+                        }
+                        is PullQuotePiece -> Canvas(Modifier.fillMaxWidth().height(h)) {
+                            drawRect(ink, size = Size(size.width, 3.dp.toPx()))
+                            drawRect(ink, Offset(0f, size.height - 1.dp.toPx()), Size(size.width, 1.dp.toPx()))
+                            drawText(piece.layout, topLeft = Offset((size.width - piece.layout.size.width) / 2f, piece.pad))
+                        }
                     }
                 }
             }
@@ -187,5 +217,19 @@ private fun EndPage(totalPages: Int, note: String) {
             "$totalPages pages · tap Update for new stories",
             fontFamily = Tinos, fontSize = 13.sp, color = InkSoft, textAlign = TextAlign.Center,
         )
+    }
+}
+
+/** A pair of scissors, open, drawn in lines. */
+@Composable
+internal fun Scissors(color: Color, modifier: Modifier) {
+    Canvas(modifier) {
+        val u = size.width / 24f
+        val line = 1.7f * u
+        fun p(x: Float, y: Float) = Offset(x * u, y * u)
+        drawCircle(color, 3f * u, p(6f, 6f), style = Stroke(line))
+        drawCircle(color, 3f * u, p(6f, 18f), style = Stroke(line))
+        drawLine(color, p(8.2f, 7.9f), p(21f, 19f), line, StrokeCap.Round)
+        drawLine(color, p(8.2f, 16.1f), p(21f, 5f), line, StrokeCap.Round)
     }
 }

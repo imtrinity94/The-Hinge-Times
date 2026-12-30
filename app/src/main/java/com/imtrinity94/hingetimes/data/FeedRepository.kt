@@ -302,6 +302,12 @@ class FeedRepository(context: Context) {
         )
     }
 
+    /** Stories saved before 0.16.1 can have their headline twice in a row. */
+    private fun undouble(title: String): String {
+        val half = title.length / 2
+        return if (title.length >= 24 && title.length % 2 == 0 && title.regionMatches(0, title, half, half)) title.take(half) else title
+    }
+
     private fun textLength(blocks: List<Block>): Int = blocks.sumOf {
         when (it) {
             is Block.Para -> it.text.length
@@ -372,7 +378,7 @@ class FeedRepository(context: Context) {
         }
         return Article(
             id = o.optString("id"), feedUrl = o.optString("feedUrl"), source = o.optString("source"),
-            title = o.optString("title"), link = o.optString("link"), dateMillis = o.optLong("date"),
+            title = undouble(o.optString("title")), link = o.optString("link"), dateMillis = o.optLong("date"),
             dek = o.optString("dek"), blocks = blocks,
         )
     }

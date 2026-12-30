@@ -2,6 +2,10 @@
 
 All notable changes to The Hinge Times. Newest first.
 
+## 0.16.1 — 2026-12-30
+
+- Headlines and summaries from some sources, such as Google's blog, no longer appear twice in a row.
+
 ## 0.16.0 — 2026-12-30
 
 - The outer screen now shows today's front page in the app's own style: the masthead, the lead story with its picture, and In brief. It shows the front page, not the page you're on.

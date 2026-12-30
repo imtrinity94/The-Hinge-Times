@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -26,6 +27,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
@@ -94,7 +97,17 @@ fun FrontPage(
     /** The profile being read; null = all sources. */
     profile: String? = null,
     onProfile: (String?) -> Unit = {},
+    /** Weather, sun and moon; null when switched off. */
+    almanac: AlmanacNote? = null,
+    onChooseCity: () -> Unit = {},
+    inside: List<InsideLine> = emptyList(),
+    /** The page each story starts on, by story id; empty when page numbers are switched off. */
+    pageOf: Map<String, Int> = emptyMap(),
+    onOpenPage: (Int) -> Unit = {},
+    /** Set on Sundays. */
+    onOpenSunday: (() -> Unit)? = null,
 ) {
+    CompositionLocalProvider(LocalPageOf provides pageOf) {
     val family = familyFor(font)
     val k = textScale * opticalScale(font)
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -104,7 +117,8 @@ fun FrontPage(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = if (wide) 28.dp else 16.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Masthead(wide, sourceNames, totalStories, updatedAt, refreshing, onRefresh, onOpenSources, onOpenSettings, starredCount, onOpenStarred)
+            Masthead(wide, sourceNames, totalStories, updatedAt, refreshing, onRefresh, onOpenSources, onOpenSettings, starredCount, onOpenStarred, almanac, onChooseCity)
+            if (onOpenSunday != null) SundayBanner(onOpenSunday)
             if (profiles.isNotEmpty()) ProfileTabs(profiles, profile, onProfile)
             if (edition.count == 0) {
                 Text(
@@ -115,7 +129,11 @@ fun FrontPage(
             }
             val lead = edition.lead
             if (lead != null) {
-                if (wide) WideLead(lead, edition.side, family, k, onOpen) else NarrowStory(lead, family, k, true, onOpen)
+                if (wide) WideLead(lead, edition.side, inside, onOpenPage, family, k, onOpen)
+                else {
+                    NarrowStory(lead, family, k, true, onOpen)
+                    if (inside.isNotEmpty()) InsideToday(inside, family, k, onOpenPage)
+                }
             }
             if (wide) {
                 if (edition.row1.isNotEmpty()) {
@@ -162,6 +180,17 @@ fun FrontPage(
             Spacer(Modifier.height(8.dp))
         }
     }
+    }
+}
+
+private val LocalPageOf = compositionLocalOf<Map<String, Int>> { emptyMap() }
+
+/** "Page 6 ›" under a story, when page numbers are on. */
+@Composable
+private fun PageRef(a: Article, words: String = "Page") {
+    LocalPageOf.current[a.id]?.let {
+        Text("$words $it \u203a", fontFamily = Tinos, fontStyle = FontStyle.Italic, fontSize = 13.sp, color = InkSoft)
+    }
 }
 
 @Composable
@@ -176,6 +205,8 @@ private fun Masthead(
     onOpenSettings: () -> Unit,
     starredCount: Int,
     onOpenStarred: () -> Unit,
+    almanac: AlmanacNote?,
+    onChooseCity: () -> Unit,
 ) {
     val cal = Calendar.getInstance()
     val volume = toRoman(cal.get(Calendar.YEAR) - 2025)
@@ -196,11 +227,25 @@ private fun Masthead(
             HeaderLink("Aa", enabled = true, onClick = onOpenSettings)
         }
         HorizontalDivider(color = Ink, thickness = 1.dp)
-        Text(
-            "The Hinge Times", fontFamily = Masthead, fontSize = if (wide) 64.sp else 36.sp, color = Ink,
-            textAlign = TextAlign.Center, maxLines = 1,
-            modifier = Modifier.fillMaxWidth().clickable(onClickLabel = "Open sources", role = Role.Button, onClick = onOpenSources),
-        )
+        val name = @Composable { size: Float, modifier: Modifier ->
+            Text(
+                "The Hinge Times", fontFamily = Masthead, fontSize = size.sp, color = Ink, textAlign = TextAlign.Center, maxLines = 1, softWrap = false,
+                modifier = modifier.clickable(onClickLabel = "Open sources", role = Role.Button, onClick = onOpenSources),
+            )
+        }
+        if (wide && almanac != null) {
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                // The name gives up some size rather than touch the notes on either side of it.
+                val size = ((maxWidth.value - 2 * EAR_W) / (6.9f * LocalDensity.current.fontScale)).coerceIn(36f, 64f)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    WeatherEar(almanac, onChooseCity, Modifier.width(EAR_W.dp))
+                    name(size, Modifier.weight(1f))
+                    SunEar(almanac, Modifier.width(EAR_W.dp))
+                }
+            }
+        } else {
+            name(if (wide) 64f else 36f, Modifier.fillMaxWidth())
+        }
         HorizontalDivider(color = Ink, thickness = 1.dp)
         Row(verticalAlignment = Alignment.CenterVertically) {
             // Date and edition keep their full width; the source list in the middle gives way first.
@@ -212,9 +257,16 @@ private fun Masthead(
             }
             Small(listOf(edition, "$totalStories stories").filter { it.isNotBlank() }.joinToString(" · "), Modifier, end = true)
         }
+        if (!wide && almanac != null) {
+            HorizontalDivider(color = Rule)
+            AlmanacRow(almanac, onChooseCity)
+        }
         HorizontalDivider(color = Ink, thickness = 3.dp)
     }
 }
+
+/** Width in dp of the notes on either side of the name. */
+private const val EAR_W = 138f
 
 /** The quick switch between profiles: All, then each one. Scrolls sideways when there are many. */
 @Composable
@@ -241,13 +293,13 @@ private fun ProfileTabs(profiles: List<Profile>, selected: String?, onSelect: (S
 }
 
 @Composable
-private fun WideLead(lead: FrontStory, side: List<FrontStory>, family: FontFamily, k: Float, onOpen: (Article) -> Unit) {
+private fun WideLead(lead: FrontStory, side: List<FrontStory>, inside: List<InsideLine>, onOpenPage: (Int) -> Unit, family: FontFamily, k: Float, onOpen: (Article) -> Unit) {
     val hasPicture = lead.picture != null
     // The lead is one story in the wide left column (its headline, picture and summary together);
     // different stories run down the right-hand column, so no story appears twice at the top.
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
         Column(
-            Modifier.weight(if (side.isEmpty()) 1f else 7f).clickable(role = Role.Button) { onOpen(lead.article) },
+            Modifier.weight(if (side.isEmpty() && inside.isEmpty()) 1f else 7f).clickable(role = Role.Button) { onOpen(lead.article) },
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Kicker(lead.article.source)
@@ -264,11 +316,13 @@ private fun WideLead(lead: FrontStory, side: List<FrontStory>, family: FontFamil
                     lineHeight = (28f * k).sp, color = InkSoft, modifier = Modifier.padding(vertical = 4.dp),
                 )
             }
-            Text("Continued in the paper \u203a", fontFamily = Tinos, fontStyle = FontStyle.Italic, fontSize = 13.sp, color = InkSoft)
+            if (lead.article.id in LocalPageOf.current) PageRef(lead.article, "Continued on page")
+            else Text("Continued in the paper \u203a", fontFamily = Tinos, fontStyle = FontStyle.Italic, fontSize = 13.sp, color = InkSoft)
         }
-        if (side.isNotEmpty()) {
+        if (side.isNotEmpty() || inside.isNotEmpty()) {
             VerticalDivider(color = Rule, modifier = Modifier.padding(horizontal = 14.dp))
             Column(Modifier.weight(5f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (inside.isNotEmpty()) InsideToday(inside, family, k, onOpenPage)
                 side.forEachIndexed { i, s ->
                     if (i > 0) HorizontalDivider(color = Rule)
                     StoryBlock(s, family, k, if (i == 0) 21f else 18f, pictureH = if (i == 0) 150.dp else null, onOpen = onOpen, maxLines = 4)
@@ -303,6 +357,7 @@ private fun StoryBlock(s: FrontStory, family: FontFamily, k: Float, base: Float,
         )
         if (pictureH != null) s.picture?.let { Picture(it.url, it.w, it.h, s, maxH = pictureH) }
         if (s.summary.isNotBlank()) Body(s.summary, family, k, 14f, maxLines = maxLines)
+        PageRef(s.article)
     }
 }
 
@@ -321,6 +376,7 @@ private fun NarrowStory(s: FrontStory, family: FontFamily, k: Float, lead: Boole
         )
         s.picture?.let { Picture(it.url, it.w, it.h, s, maxH = if (lead) 240.dp else 150.dp) }
         if (s.summary.isNotBlank()) Body(s.summary, family, k, if (lead) 15f else 14f, maxLines = if (lead) 6 else 3)
+        PageRef(s.article, if (lead) "Continued on page" else "Page")
     }
 }
 
