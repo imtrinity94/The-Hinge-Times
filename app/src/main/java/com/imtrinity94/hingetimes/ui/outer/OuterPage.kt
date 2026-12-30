@@ -27,14 +27,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.ImageShader
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.res.painterResource
@@ -48,7 +55,6 @@ import androidx.compose.ui.unit.min
 import com.imtrinity94.hingetimes.R
 import com.imtrinity94.hingetimes.ui.front.toRoman
 import com.imtrinity94.hingetimes.ui.theme.Ink
-import com.imtrinity94.hingetimes.ui.theme.InkSoft
 import com.imtrinity94.hingetimes.ui.theme.LocalPalette
 import com.imtrinity94.hingetimes.ui.theme.Masthead
 import com.imtrinity94.hingetimes.ui.theme.Paper
@@ -81,15 +87,14 @@ fun OuterPage() {
         Box(
             Modifier.fillMaxSize()
                 .offset(x = (minute % 5 - 2).dp, y = (minute / 5 % 5 - 2).dp)
-                .padding(unit * 0.07f)
-                .border(2.dp, Ink).padding(5.dp).border(1.dp, Ink)
-                .padding(horizontal = unit * 0.06f, vertical = unit * 0.09f),
+                .padding(unit * 0.07f),
         ) {
-            Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween) {
-                // The launcher picture has a wide empty margin, which is cropped off here.
-                Box(Modifier.size(unit * 0.42f).clipToBounds(), contentAlignment = Alignment.Center) {
-                    Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = null, modifier = Modifier.requiredSize(unit * 0.66f))
-                }
+            // Everything in this column, border included, is one stamp: its shape is what gets the gold.
+            Column(
+                Modifier.fillMaxSize().etchedGold()
+                    .border(2.dp, Ink).padding(5.dp).border(1.dp, Ink)
+                    .padding(horizontal = unit * 0.06f, vertical = unit * 0.09f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween) {
+                Spacer(Modifier.size(unit * 0.42f)) // The logo's place; it is drawn below, in its own colours.
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Line("The", unit * 0.16f, Masthead)
                     Line("Hinge", unit * 0.275f, Masthead)
@@ -107,12 +112,59 @@ fun OuterPage() {
                     Spacer(Modifier.height(unit * 0.03f))
                     Line(
                         "Vol. ${toRoman(cal.get(Calendar.YEAR) - 2025)} · No. ${cal.get(Calendar.DAY_OF_YEAR)}",
-                        unit * 0.05f, Tinos, italic = true, soft = true,
+                        unit * 0.05f, Tinos, italic = true,
                     )
                 }
             }
+            // The launcher picture has a wide empty margin, which is cropped off here.
+            Box(
+                Modifier.align(Alignment.TopCenter).padding(top = 5.dp + unit * 0.09f).size(unit * 0.42f).clipToBounds(),
+                contentAlignment = Alignment.Center,
+            ) {
+                Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = null, modifier = Modifier.requiredSize(unit * 0.66f))
+            }
         }
     }
+}
+
+/** The golds for one paper: the leaf itself, the shaded upper edge of the etching, and the light its lower edge catches. */
+private class Gold(val leaf: List<Color>, val shade: Color, val lip: Color)
+
+private val GOLD_ON_LIGHT = Gold(
+    leaf = listOf(0xFF8F6016, 0xFFBD872B, 0xFF93641A, 0xFFB98530, 0xFF8A5C14).map { Color(it) },
+    shade = Color(0xFF5F400C), lip = Color(0xD0FFFFFF),
+)
+private val GOLD_ON_DARK = Gold(
+    leaf = listOf(0xFFC2933C, 0xFFEFC062, 0xFFBE8E38, 0xFFE8B95A, 0xFFC2933C).map { Color(it) },
+    shade = Color(0xFF80602A), lip = Color(0x30FFFFFF),
+)
+
+/** Draws whatever it holds as if it were etched into the paper and filled with gold. Only the shapes matter, not their colour. */
+@Composable
+private fun Modifier.etchedGold(): Modifier {
+    val gold = if (LocalPalette.current.dark) GOLD_ON_DARK else GOLD_ON_LIGHT
+    return drawWithContent {
+        val depth = 0.5.dp.toPx()
+        val leaf = Brush.linearGradient(gold.leaf, start = Offset.Zero, end = Offset(size.width, size.height))
+        stamp(depth, Paint().apply { colorFilter = ColorFilter.tint(gold.lip) })
+        layer(Paint()) {
+            stamp(0f, Paint().apply { colorFilter = ColorFilter.tint(gold.shade) })
+            // The leaf sits a little lower and only inside the letters, so their upper edges stay in shade.
+            layer(Paint().apply { blendMode = BlendMode.SrcAtop }) {
+                stamp(depth, Paint())
+                drawRect(leaf, blendMode = BlendMode.SrcIn)
+            }
+        }
+    }
+}
+
+private fun ContentDrawScope.stamp(shift: Float, paint: Paint) =
+    layer(paint) { translate(shift, shift) { this@stamp.drawContent() } }
+
+private inline fun ContentDrawScope.layer(paint: Paint, block: () -> Unit) = drawIntoCanvas { canvas ->
+    canvas.saveLayer(Rect(Offset.Zero, size), paint)
+    block()
+    canvas.restore()
 }
 
 /** A faint paper grain in the ink's colour, with a little shade towards the bottom right corner. */
@@ -139,10 +191,10 @@ private fun Modifier.paperGrain(): Modifier {
 }
 
 @Composable
-private fun Line(text: String, size: Dp, family: FontFamily, bold: Boolean = false, italic: Boolean = false, soft: Boolean = false) {
+private fun Line(text: String, size: Dp, family: FontFamily, bold: Boolean = false, italic: Boolean = false) {
     val sp = with(LocalDensity.current) { size.toSp() }
     Text(
-        text, fontFamily = family, fontSize = sp, lineHeight = sp * 1.08f, color = if (soft) InkSoft else Ink,
+        text, fontFamily = family, fontSize = sp, lineHeight = sp * 1.08f, color = Ink,
         fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal, fontStyle = if (italic) FontStyle.Italic else FontStyle.Normal,
         textAlign = TextAlign.Center, maxLines = 1, softWrap = false,
     )

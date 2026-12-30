@@ -4,7 +4,7 @@ All notable changes to The Hinge Times. Newest first.
 
 ## 0.15.1 — 2026-12-30
 
-- The front page on the outer screen now sits on paper with a faint grain, in Light, Sepia and Dark. The design is the same.
+- The front page on the outer screen now sits on paper with a faint grain, in Light, Sepia and Dark. Its lettering, lines and border look etched in gold; the logo keeps its own colours.
 
 ## 0.15.0 — 2026-12-29
 
