@@ -113,7 +113,7 @@ class PaperPictures {
         print("fold-7marked")
         tap("Choose again"); tap("Back to the paper")
         rule.runOnUiThread { scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() } }; settle()
-        tap("Sudoku, crossword"); print("back-1stars")
+        tap("Crossword"); print("link-1"); rule.runOnUiThread { scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() } }; settle(); tap("Your stars"); print("back-1stars")
         tapAt(300f, 860f - 90f); print("back-2puzzles")
         tapAt(200f, 250f); print("back-3sudoku")
         rule.onAllNodes(hasContentDescription("Sudoku grid")).onFirst().performTouchInput { click(Offset(width * .5f, height * .5f)) }
@@ -135,7 +135,7 @@ class PaperPictures {
         rule.runOnUiThread { scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() } }; settle()
         tap("Tech:"); print("open-4section")
         rule.runOnUiThread { scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() } }; settle()
-        tap("Sudoku, crossword"); print("open-5back")
+        tap("On this day"); print("open-5back")
         tapAt(700f, 200f); print("open-6"); tapAt(700f, 200f); print("open-7")
         rule.runOnUiThread { scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() } }; settle()
     }
