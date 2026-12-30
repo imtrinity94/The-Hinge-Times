@@ -46,6 +46,8 @@ class PageMetrics(val pageW: Float, val pageH: Float, density: Density) {
     val contentW = pageW - 2 * padX
     val contentH = pageH - padTop - padBottom - stripH - footerH - 2 * stripGap
     val scale = if (compact) 0.94f else 1f
+    /** One dp in pixels. */
+    val dp = density.density
 }
 
 /** One measured slice of something on a page. */
@@ -71,11 +73,56 @@ data class ImagePiece(
 
 data class RulePiece(override val height: Float) : Piece
 
+/**
+ * The opening paragraph with a large first letter. [beside] is set narrow, and its first [LINES] lines run next to
+ * the letter; [rest] carries on underneath at full width, its first [restH] pixels on this page.
+ */
+data class DropCapPiece(
+    val cap: TextLayoutResult,
+    val indent: Float,
+    val beside: TextLayoutResult,
+    val besideH: Float,
+    val rest: TextLayoutResult?,
+    val restH: Float,
+) : Piece {
+    override val height: Float get() = besideH + restH
+    companion object { const val LINES = 3 }
+}
+
+/** A line from the story itself, set large between rules. */
+data class PullQuotePiece(val layout: TextLayoutResult, val pad: Float) : Piece {
+    override val height: Float get() = layout.size.height + 2 * pad
+}
+
+/** One page of the paper: part of a story, a section's title or contents, or a back page. */
+sealed interface PaperPage { val number: Int }
+
 data class PageSpec(
-    val number: Int,
+    override val number: Int,
     val article: Article,
     val pieces: List<Piece>,
     val continues: Boolean,
+) : PaperPage
+
+data class SectionPage(override val number: Int, val ordinal: Int, val name: String, val stories: Int, val sources: Int) : PaperPage
+
+data class ContentsLine(val articleId: String, val title: String, val source: String, val page: Int)
+
+data class ContentsPage(override val number: Int, val section: String, val lines: List<ContentsLine>, val rowH: Float) : PaperPage
+
+enum class BackPart { STARS, ON_THIS_DAY, SUDOKU, CROSSWORD }
+
+data class BackPage(override val number: Int, val parts: List<BackPart>, val first: Boolean) : PaperPage
+
+/** A profile printed as its own section. */
+data class SectionPlan(val name: String, val feeds: Set<String>)
+
+/** Everything besides the stories that decides how the paper is set. */
+data class PaperPlan(
+    val sections: List<SectionPlan> = emptyList(),
+    val back: List<BackPart> = emptyList(),
+    val dropCaps: Boolean = false,
+    val pullQuotes: Boolean = false,
 )
 
 class PageStyles(private val scale: Float, family: FontFamily, pal: Palette) {
@@ -95,6 +142,15 @@ class PageStyles(private val scale: Float, family: FontFamily, pal: Palette) {
     val code = TextStyle(fontFamily = FontFamily.Monospace, fontSize = s(12.5f), lineHeight = s(18f), color = pal.ink)
     val caption = TextStyle(fontFamily = family, fontStyle = FontStyle.Italic, fontSize = s(11.5f), lineHeight = s(15f), color = pal.inkSoft)
     val endnote = TextStyle(fontFamily = family, fontStyle = FontStyle.Italic, fontSize = s(13f), lineHeight = s(18f), color = pal.inkSoft)
+    val pullQuote = TextStyle(
+        fontFamily = family, fontStyle = FontStyle.Italic, fontSize = s(22f), lineHeight = s(28f), color = pal.ink,
+        textAlign = TextAlign.Center, lineBreak = LineBreak.Heading,
+    )
+    /** Tall enough to reach from the top of the first line's capitals to the foot of the third line. */
+    fun dropCap(capHeight: Float) = TextStyle(
+        fontFamily = family, fontWeight = FontWeight.Bold,
+        fontSize = s(((DropCapPiece.LINES - 1) * 24.5f + 16.5f * capHeight) / capHeight), color = pal.ink,
+    )
     val codeBg = pal.codeBg
 }
 
@@ -106,16 +162,75 @@ class Paginator(
     pal: Palette,
     font: BodyFont,
     textScale: Float,
+    private val plan: PaperPlan = PaperPlan(),
 ) {
-    private val st = PageStyles(m.scale * textScale * opticalScale(font), familyFor(font), pal)
-    private val pages = mutableListOf<PageSpec>()
+    private val k = m.scale * textScale * opticalScale(font)
+    private val st = PageStyles(k, familyFor(font), pal)
+    /** Height of a capital letter as a share of the type size. */
+    private val capHeight = when (font) { BodyFont.TIMES -> 0.66f; BodyFont.CRIMSON -> 0.65f; else -> 0.70f }
+    private val pages = mutableListOf<PaperPage>()
     private var cur = mutableListOf<Piece>()
     private var remaining = 0f
     private lateinit var article: Article
 
-    fun paginate(articles: List<Article>): List<PageSpec> {
-        for (a in articles) layoutArticle(a)
+    fun paginate(articles: List<Article>): List<PaperPage> {
+        // A story belongs to the first section that has its source; the rest is the main news, and comes first.
+        val bySection = articles.groupBy { a -> plan.sections.indexOfFirst { a.feedUrl in it.feeds } }
+        bySection[-1]?.forEach(::layoutArticle)
+        var ordinal = if (bySection[-1].isNullOrEmpty()) 0 else 1
+        plan.sections.forEachIndexed { i, section ->
+            val stories = bySection[i] ?: return@forEachIndexed
+            layoutSection(++ordinal, section, stories)
+        }
+        layoutBackPages()
         return pages
+    }
+
+    /** Title page, "In this section", then the section's stories. */
+    private fun layoutSection(ordinal: Int, section: SectionPlan, stories: List<Article>) {
+        pages += SectionPage(pages.size + 1, ordinal, section.name, stories.size, stories.distinctBy { it.feedUrl }.size)
+        val rowH = m.dp * 78f * k
+        val perPage = ((m.contentH - m.dp * 30f) / rowH).toInt().coerceAtLeast(1)
+        val chunks = stories.chunked(perPage)
+        val at = pages.size
+        // Printed once the stories are set and their page numbers are known.
+        chunks.forEach { pages += ContentsPage(pages.size + 1, section.name, emptyList(), rowH) }
+        val starts = HashMap<String, Int>()
+        for (a in stories) {
+            starts[a.id] = pages.size + 1
+            layoutArticle(a)
+        }
+        chunks.forEachIndexed { i, chunk ->
+            pages[at + i] = ContentsPage(at + i + 1, section.name, chunk.map { ContentsLine(it.id, it.title, it.source, starts.getValue(it.id)) }, rowH)
+        }
+    }
+
+    /** Puts the back page's parts on as few pages as they fit. */
+    private fun layoutBackPages() {
+        val width = m.contentW / m.dp
+        val room = m.contentH / m.dp
+        fun need(p: BackPart): Float = when (p) {
+            BackPart.STARS -> 180f + 215f * k * (356f / width).coerceIn(0.8f, 1.3f)
+            BackPart.ON_THIS_DAY -> 36f + 100f * k
+            BackPart.SUDOKU -> 70f + minOf(width, 300f)
+            BackPart.CROSSWORD -> crosswordHeight(width)
+        }
+        var parts = mutableListOf<BackPart>()
+        var left = room - BACK_TITLE_H
+        var first = true
+        fun print() {
+            if (parts.isEmpty()) return
+            pages += BackPage(pages.size + 1, parts, first)
+            parts = mutableListOf()
+            left = room
+            first = false
+        }
+        for (p in plan.back) {
+            if (parts.isNotEmpty() && need(p) > left) print()
+            parts += p
+            left -= need(p)
+        }
+        print()
     }
 
     private fun flush(continues: Boolean) {
@@ -172,9 +287,14 @@ class Paginator(
     private fun addText(text: AnnotatedString, style: TextStyle, boxed: Boolean = false) {
         if (text.isBlank()) return
         val pad = if (boxed) m.boxPad else 0f
-        val layout = measure(text, style, m.contentW - 2 * pad)
+        flow(measure(text, style, m.contentW - 2 * pad), 0f, boxed)
+    }
+
+    /** Sets a measured paragraph from [from] down, carrying on over as many pages as it needs. */
+    private fun flow(layout: TextLayoutResult, from: Float, boxed: Boolean) {
+        val pad = if (boxed) m.boxPad else 0f
         val total = layout.size.height.toFloat()
-        var start = 0f
+        var start = from
         var guard = 0
         while (start < total - 0.5f && guard++ < 500) {
             val avail = spaceFor() - 2 * pad
@@ -197,6 +317,45 @@ class Paginator(
         }
     }
 
+    /** Sets the opening paragraph with a drop cap. Returns false, having set nothing, when it doesn't suit one. */
+    private fun addDropCap(b: Block.Para): Boolean {
+        val lines = DropCapPiece.LINES
+        val text = b.text
+        // Latin capitals only: in many scripts the first letter can't be cut from the word.
+        if (b.quote || text.length < 160 || text[0] !in 'A'..'Z' || text[1].isDigit()) return false
+        val cap = measure(text.substring(0, 1), st.dropCap(capHeight), m.contentW)
+        val indent = cap.getLineRight(0) + m.dp * 6f
+        val all = rich(text, b.spans)
+        val from = if (text[1] == ' ') 2 else 1
+        val run = all.subSequence(from, all.length)
+        val beside = measure(run, st.body, m.contentW - indent)
+        if (beside.lineCount <= lines + 1) return false
+        val besideH = beside.getLineBottom(lines - 1)
+        if (spaceFor() < besideH) newPage()
+        val end = beside.getLineEnd(lines - 1)
+        val tail = run.subSequence(end, run.length)
+        val rest = if (tail.isBlank()) null else measure(tail, st.body, m.contentW)
+        var restH = 0f
+        if (rest != null) {
+            val room = spaceFor() - besideH
+            for (i in 0 until rest.lineCount) if (rest.getLineBottom(i) <= room) restH = rest.getLineBottom(i) else break
+        }
+        add(DropCapPiece(cap, indent, beside, besideH, rest, restH))
+        if (rest != null && restH < rest.size.height - 0.5f) {
+            newPage()
+            flow(rest, restH, boxed = false)
+        }
+        return true
+    }
+
+    private fun addPullQuote(text: String) {
+        val layout = measure("\u201c$text\u201d", st.pullQuote, m.contentW - m.dp * 16f)
+        val piece = PullQuotePiece(layout, m.dp * 14f)
+        // Never at the top or the foot of a page on its own, and never worth a gap.
+        if (cur.isEmpty() || spaceFor() < piece.height + m.gap + 4 * lineHeightPx(st.body)) return
+        add(piece)
+    }
+
     private fun lineHeightPx(style: TextStyle): Float = measure("Xg", style, m.contentW).size.height.toFloat()
 
     private fun layoutArticle(a: Article) {
@@ -211,9 +370,14 @@ class Paginator(
 
         val bodyLine = lineHeightPx(st.body)
         val tone = toneFor(a.feedUrl)
-        for (b in a.blocks) {
+        val opening = if (plan.dropCaps) a.blocks.firstOrNull { it is Block.Para } else null
+        val quotes = if (plan.pullQuotes) PullQuotes.choose(a.blocks) else emptyMap()
+        a.blocks.forEachIndexed { i, b ->
             when (b) {
-                is Block.Para -> addText(rich(b.text, b.spans), if (b.quote) st.quote else st.body)
+                is Block.Para -> {
+                    quotes[i]?.let(::addPullQuote)
+                    if (b !== opening || !addDropCap(b)) addText(rich(b.text, b.spans), if (b.quote) st.quote else st.body)
+                }
                 is Block.Bullet -> addText(rich(b.text, b.spans), st.bullet)
                 is Block.Code -> addText(b.text, st.code, boxed = true)
                 is Block.Heading -> {
@@ -256,6 +420,11 @@ class Paginator(
 
 const val LINK_TAG = "url"
 
+internal const val BACK_TITLE_H = 74f
+
+/** Height in dp the crossword needs on a page this wide: beside its clues when there is room, or above them. */
+internal fun crosswordHeight(width: Float): Float = if (width >= 300f) 222f else 380f
+
 /** Something tappable on a page. */
 sealed interface PageTarget {
     data class Link(val url: String) : PageTarget
@@ -276,18 +445,30 @@ fun hitTest(spec: PageSpec, m: PageMetrics, x: Float, y: Float): PageTarget? {
                 is ImagePiece -> if (y <= top + p.imageH) PageTarget.Picture(p.url) else null
                 is TextPiece -> {
                     val pad = if (p.boxed) m.boxPad else 0f
-                    val local = androidx.compose.ui.geometry.Offset(x - m.padX - pad, y - top - pad + p.startY)
-                    val off = p.layout.getOffsetForPosition(local)
-                    val box = p.layout.getBoundingBox(off.coerceIn(0, (p.layout.layoutInput.text.length - 1).coerceAtLeast(0)))
-                    val slop = 24f
-                    if (local.x < box.left - slop || local.x > box.right + slop || local.y < box.top - slop || local.y > box.bottom + slop) return null
-                    p.layout.layoutInput.text.getStringAnnotations(LINK_TAG, off, off).firstOrNull()?.let { PageTarget.Link(it.item) }
-                        ?: p.layout.layoutInput.text.getStringAnnotations(LINK_TAG, (off - 1).coerceAtLeast(0), (off - 1).coerceAtLeast(0)).firstOrNull()?.let { PageTarget.Link(it.item) }
+                    linkAt(p.layout, androidx.compose.ui.geometry.Offset(x - m.padX - pad, y - top - pad + p.startY))
                 }
-                is RulePiece -> null
+                is DropCapPiece -> {
+                    val at = androidx.compose.ui.geometry.Offset(x - m.padX, y - top)
+                    val inRest = at.y > p.besideH
+                    val layout = if (inRest) p.rest else p.beside
+                    if (layout == null || (!inRest && at.x < p.indent)) null
+                    else linkAt(layout, if (inRest) at.copy(y = at.y - p.besideH) else at.copy(x = at.x - p.indent))
+                }
+                is RulePiece, is PullQuotePiece -> null
             }
         }
         top = bottom + m.gap
     }
     return null
+}
+
+private fun linkAt(layout: TextLayoutResult, at: androidx.compose.ui.geometry.Offset): PageTarget? {
+    val text = layout.layoutInput.text
+    val off = layout.getOffsetForPosition(at)
+    val box = layout.getBoundingBox(off.coerceIn(0, (text.length - 1).coerceAtLeast(0)))
+    val slop = 24f
+    if (at.x < box.left - slop || at.x > box.right + slop || at.y < box.top - slop || at.y > box.bottom + slop) return null
+    val before = (off - 1).coerceAtLeast(0)
+    val link = text.getStringAnnotations(LINK_TAG, off, off).firstOrNull() ?: text.getStringAnnotations(LINK_TAG, before, before).firstOrNull()
+    return link?.let { PageTarget.Link(it.item) }
 }

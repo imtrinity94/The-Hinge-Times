@@ -12,8 +12,8 @@ android {
         applicationId = "com.imtrinity94.hingetimes"
         minSdk = 26
         targetSdk = 36
-        versionCode = 29
-        versionName = "0.16.1"
+        versionCode = 30
+        versionName = "0.17.0"
     }
 
     // One fixed key for every build, so a new APK installs over the previous one.
@@ -82,4 +82,6 @@ dependencies {
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("org.jsoup:jsoup:1.18.3")
+
+    testImplementation("junit:junit:4.13.2")
 }

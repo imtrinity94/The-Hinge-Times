@@ -22,7 +22,7 @@ private const val DOWNLOADED_PAGES = 12
 
 /** Loads the pictures of the next pages before they are turned to, so they are there when the page opens. */
 @Composable
-fun PreloadPages(pages: List<PageSpec>, metrics: PageMetrics, page: Int, spread: Boolean) {
+fun PreloadPages(pages: List<PaperPage>, metrics: PageMetrics, page: Int, spread: Boolean) {
     val context = LocalContext.current
     val asked = remember(pages) { HashSet<String>() }
     LaunchedEffect(pages, page, spread) {
@@ -30,7 +30,7 @@ fun PreloadPages(pages: List<PageSpec>, metrics: PageMetrics, page: Int, spread:
         val width = (metrics.pageW - 2 * metrics.padX).roundToInt().coerceAtLeast(1)
         for (i in page + open until minOf(pages.size, page + open + DOWNLOADED_PAGES)) {
             val ready = i < page + open + READY_PAGES
-            pages[i].pieces.filterIsInstance<ImagePiece>().forEach { p ->
+            (pages[i] as? PageSpec)?.pieces.orEmpty().filterIsInstance<ImagePiece>().forEach { p ->
                 if (ready) {
                     if (asked.add("ready " + p.url)) {
                         // The size the page shows it at, so the page uses this copy as it is.

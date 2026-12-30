@@ -34,5 +34,16 @@
             android:name=".data.StoriesProvider"
             android:authorities="com.imtrinity94.hingetimes.stories"
             android:exported="true" />
+
+        <!-- Hands a shared cutting's picture to the app the reader picks. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="com.imtrinity94.hingetimes.cuttings"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/cuttings" />
+        </provider>
     </application>
 </manifest>

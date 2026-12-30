@@ -17,6 +17,35 @@ import androidx.compose.ui.Alignment
 import com.imtrinity94.hingetimes.ui.front.FrontEdition
 import com.imtrinity94.hingetimes.ui.front.FrontPage
 import com.imtrinity94.hingetimes.ui.front.FrontPicker
+import com.imtrinity94.hingetimes.ui.front.InsideLine
+import com.imtrinity94.hingetimes.ui.front.SundayPage
+import com.imtrinity94.hingetimes.ui.front.almanacFor
+import com.imtrinity94.hingetimes.ui.cutting.CuttingScreen
+import com.imtrinity94.hingetimes.ui.puzzle.CrosswordScreen
+import com.imtrinity94.hingetimes.ui.puzzle.SudokuScreen
+import com.imtrinity94.hingetimes.ui.reader.BackContent
+import com.imtrinity94.hingetimes.ui.reader.BackPage
+import com.imtrinity94.hingetimes.ui.reader.BackPart
+import com.imtrinity94.hingetimes.ui.reader.PageAction
+import com.imtrinity94.hingetimes.ui.reader.PaperPlan
+import com.imtrinity94.hingetimes.ui.reader.SectionPage
+import com.imtrinity94.hingetimes.ui.reader.SectionPlan
+import com.imtrinity94.hingetimes.ui.reader.SetPaper
+import com.imtrinity94.hingetimes.ui.reader.inWords
+import com.imtrinity94.hingetimes.ui.reader.rememberSetPaper
+import com.imtrinity94.hingetimes.ui.settings.PaperPartsControls
+import com.imtrinity94.hingetimes.ui.settings.PartActions
+import com.imtrinity94.hingetimes.data.Article
+import com.imtrinity94.hingetimes.data.Crossword
+import com.imtrinity94.hingetimes.data.Sign
+import com.imtrinity94.hingetimes.data.Sudoku
+import com.imtrinity94.hingetimes.data.SudokuPuzzle
+import java.time.DayOfWeek
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.platform.LocalDensity
 import com.imtrinity94.hingetimes.ui.front.NewStoriesNotice
 import com.imtrinity94.hingetimes.ui.front.UnfoldPrompt
 import android.widget.Toast
@@ -61,6 +90,7 @@ import androidx.compose.ui.graphics.toArgb
 class MainActivity : ComponentActivity() {
 
     private val vm: AppViewModel by viewModels()
+    private val extras: ExtrasViewModel by viewModels()
 
     /** Today's front page, for the outer screen. */
     private var front by mutableStateOf<FrontEdition?>(null)
@@ -109,9 +139,14 @@ class MainActivity : ComponentActivity() {
                     offer == OuterOffer.NOT_NOW -> "Your phone isn't lending its outer screen to apps right now."
                     else -> "Your phone doesn't let apps use the outer screen while it's open."
                 }
-                App(vm, reading, outerNote = outerNote, foldIsVertical = fold?.orientation == FoldingFeature.Orientation.VERTICAL, isFoldable = isFoldable, onFront = { page, stories -> front = page; frontStories = stories })
+                App(vm, extras, reading, outerNote = outerNote, foldIsVertical = fold?.orientation == FoldingFeature.Orientation.VERTICAL, isFoldable = isFoldable, onFront = { page, stories -> front = page; frontStories = stories })
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        extras.refresh()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -135,7 +170,15 @@ class MainActivity : ComponentActivity() {
 private const val OUTER_NOTE = "While the phone is open, the outer screen shows today's front page, not the page you're on. After 30 seconds only the name and date stay; tap it to bring the page back. Uses a little more battery."
 
 @Composable
-private fun App(vm: AppViewModel, reading: ReadingSettings, outerNote: String?, foldIsVertical: Boolean, isFoldable: Boolean, onFront: (FrontEdition, Int) -> Unit) {
+private fun App(vm: AppViewModel, extras: ExtrasViewModel, saved: ReadingSettings, outerNote: String?, foldIsVertical: Boolean, isFoldable: Boolean, onFront: (FrontEdition, Int) -> Unit) {
+    val parts by extras.parts.collectAsStateWithLifecycle()
+    val reading = remember(saved, parts) { saved.copy(dropCaps = Part.DROP_CAPS in parts, pullQuotes = Part.PULL_QUOTES in parts) }
+    val today by extras.today.collectAsStateWithLifecycle()
+    val weather by extras.weather.collectAsStateWithLifecycle()
+    val events by extras.events.collectAsStateWithLifecycle()
+    val filled by extras.filled.collectAsStateWithLifecycle()
+    val sunday by extras.sunday.collectAsStateWithLifecycle()
+    val citySearch by extras.search.collectAsStateWithLifecycle()
     val feeds by vm.feeds.collectAsStateWithLifecycle()
     val articles by vm.articles.collectAsStateWithLifecycle()
     val refreshing by vm.refreshing.collectAsStateWithLifecycle()
@@ -171,18 +214,19 @@ private fun App(vm: AppViewModel, reading: ReadingSettings, outerNote: String?, 
     PreloadStories(edition, toneFor = { url -> feedTones[url] ?: tone })
     // A profile without stories still has its front page, so there is always a way to switch.
     val hasFront = edition.isNotEmpty() || (profile != null && articles.isNotEmpty())
-    val shown = remember(articles, edition, onlySource, starred) {
+    val shown = remember(articles, edition, onlySource, starred, sunday) {
         val only = onlySource
         when (only) {
             null -> edition
             STARRED -> starred
+            SUNDAY -> sunday?.articles.orEmpty()
             else -> articles.filter { it.feedUrl == only }
         }
     }
     val front = remember(edition, feedTones, tone) { FrontPicker.build(edition, toneFor = { url -> feedTones[url] ?: tone }) }
     LaunchedEffect(front, edition.size) { onFront(front, edition.size) }
     val onlyTitle = feeds.firstOrNull { it.feedUrl == onlySource }?.title
-    // "front" (the front page), "reader" (the paged paper), "sources", "settings".
+    // "front" (the front page), "reader" (the paged paper), "sunday" (the Sunday edition's front page), "sources", "settings".
     var screen by rememberSaveable { mutableStateOf("front") }
     var mainScreen by rememberSaveable { mutableStateOf("front") }
     val waiting by vm.waiting.collectAsStateWithLifecycle()
@@ -190,7 +234,7 @@ private fun App(vm: AppViewModel, reading: ReadingSettings, outerNote: String?, 
     var noticeClosedFor by rememberSaveable { mutableLongStateOf(0L) }
     LaunchedEffect(mainScreen) { vm.setReaderOpen(mainScreen == "reader") }
     fun open(to: String) {
-        if (to == "front" || to == "reader") mainScreen = to
+        if (to == "front" || to == "reader" || to == "sunday") mainScreen = to
         screen = to
     }
     // A story asked for from outside, once the edition is loaded. From the front page the reader is already opening.
@@ -198,6 +242,37 @@ private fun App(vm: AppViewModel, reading: ReadingSettings, outerNote: String?, 
         if (jumpTo != null && screen != "reader" && edition.any { it.id == jumpTo }) open("reader")
     }
     val context = LocalContext.current
+    // A puzzle or a cutting, laid over the paper.
+    var over by remember { mutableStateOf<Over?>(null) }
+    var askCity by remember { mutableStateOf(false) }
+    // Another sign's stars, looked at until the paper is closed.
+    var peek by remember { mutableStateOf<Sign?>(null) }
+    LaunchedEffect(mainScreen) { peek = null }
+    val sudoku by produceState<SudokuPuzzle?>(null, today, parts.level, Part.SUDOKU in parts) {
+        value = if (Part.SUDOKU in parts) withContext(Dispatchers.Default) { Sudoku.forDay(today, parts.level) } else null
+    }
+    val crossword = remember(today) { Crossword.forDay(today) }
+    val plan = remember(parts, profiles, profile) {
+        PaperPlan(
+            sections = if (Part.SECTIONS in parts && profile == null) profiles.map { SectionPlan(it.name, it.feeds) } else emptyList(),
+            back = listOfNotNull(
+                BackPart.STARS.takeIf { Part.HOROSCOPE in parts },
+                BackPart.ON_THIS_DAY.takeIf { Part.ON_THIS_DAY in parts },
+                BackPart.SUDOKU.takeIf { Part.SUDOKU in parts },
+                BackPart.CROSSWORD.takeIf { Part.CROSSWORD in parts },
+            ),
+            dropCaps = Part.DROP_CAPS in parts,
+            pullQuotes = Part.PULL_QUOTES in parts,
+        )
+    }
+    fun openSunday() {
+        if (extras.makeSunday(articles, starred)) open("sunday")
+        else Toast.makeText(context, "Nothing starred or missed this week", Toast.LENGTH_SHORT).show()
+    }
+    fun star(a: Article) {
+        extras.noteStar(a.id, a.id !in starredIds)
+        vm.toggleStar(a)
+    }
     val reduceMotion = remember {
         runCatching { android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
             .getOrDefault(false)
@@ -213,7 +288,7 @@ private fun App(vm: AppViewModel, reading: ReadingSettings, outerNote: String?, 
     // Keep the screen on while the paper is open (front page or pages), until 10 minutes without a touch.
     val view = LocalView.current
     var lastTouch by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    val paperOpen = screen == "front" || screen == "reader"
+    val paperOpen = screen == "front" || screen == "reader" || screen == "sunday"
     LaunchedEffect(reading.keepAwake, paperOpen, lastTouch) {
         if (reading.keepAwake && paperOpen) {
             view.keepScreenOn = true
@@ -239,6 +314,20 @@ private fun App(vm: AppViewModel, reading: ReadingSettings, outerNote: String?, 
     ) {
         // Two pages when unfolded (a vertical hinge) or on any screen wide enough for two columns.
         val spread = foldIsVertical || maxWidth >= 600.dp
+        // The full edition is set while the front page is open, so its page numbers are known and it opens at once.
+        val paper = with(LocalDensity.current) {
+            rememberSetPaper(
+                edition, if (spread) constraints.maxWidth / 2f else constraints.maxWidth.toFloat(),
+                // The reader's bar and the rule under it.
+                (constraints.maxHeight - 52.dp.roundToPx() - 1.dp.roundToPx()).toFloat(),
+                tone, feedTones, reading, plan, active = paperOpen && edition.isNotEmpty(),
+            )
+        }
+        val back = BackContent(
+            today = today, font = reading.font, textScale = reading.textScale, pages = paper?.pages?.size ?: 1,
+            sign = parts.sign, shown = peek, events = events, sudoku = sudoku, sudokuFilled = sudoku?.let { filled[it.key] },
+            crossword = crossword, crosswordFilled = filled[crossword.key],
+        )
         Box(Modifier.fillMaxSize()) {
             when {
                 screen == "settings" -> {
@@ -255,6 +344,15 @@ private fun App(vm: AppViewModel, reading: ReadingSettings, outerNote: String?, 
                         onBack = { open(mainScreen) },
                         starredCount = starred.size,
                         onOpenStarred = { starredFrom = "settings"; vm.readStarred(); open("reader") },
+                        parts = {
+                            PaperPartsControls(
+                                parts, citySearch, askCity = askCity,
+                                act = PartActions(
+                                    extras::setPart, extras::setSign, extras::setLevel, extras::findCity, extras::setCity,
+                                    searchDone = { askCity = false; extras.searchDone() }, openSunday = ::openSunday,
+                                ),
+                            )
+                        },
                     )
                 }
                 screen == "sources" -> {
@@ -279,7 +377,16 @@ private fun App(vm: AppViewModel, reading: ReadingSettings, outerNote: String?, 
                         onDeleteProfile = vm::deleteProfile,
                     )
                 }
-                screen == "front" && hasFront -> {
+                screen == "sunday" && sunday != null -> {
+                    BackHandler { open("front") }
+                    sunday?.let { s ->
+                        SundayPage(
+                            s, today, reading.font, reading.textScale, toneFor = { url -> feedTones[url] ?: tone },
+                            onOpen = { a -> vm.readSunday(a.id); open("reader") }, onBack = { open("front") },
+                        )
+                    }
+                }
+                (screen == "front" || screen == "sunday") && hasFront -> {
                     FrontPage(
                         edition = front,
                         sourceNames = feeds.filter { profile == null || it.feedUrl in profile.feeds }.map { it.title },
@@ -298,6 +405,12 @@ private fun App(vm: AppViewModel, reading: ReadingSettings, outerNote: String?, 
                         onReadAll = { vm.showAll(); vm.setPage(0); open("reader") },
                         starredCount = starred.size,
                         onOpenStarred = { starredFrom = "front"; vm.readStarred(); open("reader") },
+                        almanac = if (Part.WEATHER in parts) remember(today, parts.city, weather) { almanacFor(today, parts.city, weather) } else null,
+                        onChooseCity = { askCity = true; open("settings") },
+                        inside = if (Part.INSIDE in parts) remember(front, edition, plan, paper) { insideToday(front, edition, plan, paper) } else emptyList(),
+                        pageOf = if (Part.INSIDE in parts) paper?.pageOf.orEmpty() else emptyMap(),
+                        onOpenPage = { n -> vm.showAll(); vm.setPage(n - 1); open("reader") },
+                        onOpenSunday = if (Part.SUNDAY in parts && today.dayOfWeek == DayOfWeek.SUNDAY && articles.isNotEmpty()) ::openSunday else null,
                     )
                     if (isFoldable && !spread && unfoldTip && (waiting?.fresh ?: 0) == 0) {
                         UnfoldPrompt(
@@ -311,7 +424,8 @@ private fun App(vm: AppViewModel, reading: ReadingSettings, outerNote: String?, 
                 else -> {
                     // Back from a single source returns to Sources (where its Read button was tapped);
                     // back from the full paper returns to the front page.
-                    BackHandler(enabled = onlySource != null && onlySource != STARRED) { vm.showAll(); open("sources") }
+                    BackHandler(enabled = onlySource == SUNDAY) { vm.showAll(); open("sunday") }
+                    BackHandler(enabled = onlySource != null && onlySource != STARRED && onlySource != SUNDAY) { vm.showAll(); open("sources") }
                     BackHandler(enabled = onlySource == STARRED) { vm.showAll(); open(starredFrom) }
                     BackHandler(enabled = onlySource == null && hasFront) { open("front") }
                     ReaderScreen(
@@ -328,17 +442,32 @@ private fun App(vm: AppViewModel, reading: ReadingSettings, outerNote: String?, 
                         onOpenSources = { open("sources") },
                         onRefresh = vm::update,
                         onShowAll = {
-                            val wasStarred = onlySource == STARRED
+                            val was = onlySource
                             vm.showAll()
-                            if (wasStarred) open(starredFrom)
+                            if (was == STARRED) open(starredFrom) else if (was == SUNDAY) open("sunday")
                         },
                         onOpenSettings = { open("settings") },
                         reading = reading,
                         jumpTo = jumpTo,
                         onJumped = vm::jumpDone,
                         starredIds = starredIds,
-                        onToggleStar = vm::toggleStar,
+                        onToggleStar = ::star,
                         starredView = onlySource == STARRED,
+                        viewTitle = when (onlySource) { STARRED -> "Your starred stories"; SUNDAY -> "The Sunday edition"; else -> null },
+                        paper = paper.takeIf { onlySource == null },
+                        fullEdition = onlySource == null,
+                        back = back,
+                        onAction = { a ->
+                            when (a) {
+                                PageAction.Sudoku -> if (sudoku != null) over = Over.Sudoku(false)
+                                PageAction.SudokuAnswer -> if (sudoku != null) over = Over.Sudoku(true)
+                                PageAction.Crossword -> over = Over.Crossword
+                                is PageAction.ShowSign -> if (parts.sign == null) extras.setSign(a.sign) else peek = a.sign
+                                is PageAction.Story, is PageAction.Event -> Unit
+                            }
+                        },
+                        onCut = { a, near -> over = Over.Cutting(a, near) },
+                        onSeen = extras::noteRead,
                     )
                 }
             }
@@ -355,6 +484,53 @@ private fun App(vm: AppViewModel, reading: ReadingSettings, outerNote: String?, 
                     if (overPages) LaunchedEffect(w.fetchedAt) { delay(10_000); noticeClosedFor = w.fetchedAt }
                 }
             }
+            over?.let { o ->
+                // Covers the paper and keeps touches from reaching it.
+                Box(Modifier.fillMaxSize().background(Paper).pointerInput(Unit) { detectTapGestures { } }) {
+                    BackHandler { over = null }
+                    val close = { over = null }
+                    when (o) {
+                        is Over.Sudoku -> sudoku?.let { p -> SudokuScreen(p, filled[p.key], o.answer, { extras.fill(p.key, it) }, close) }
+                        Over.Crossword -> CrosswordScreen(crossword, filled[crossword.key], { extras.fill(crossword.key, it) }, close)
+                        is Over.Cutting -> CuttingScreen(o.article, o.near, reading.font, today, close)
+                    }
+                }
+            }
         }
     }
+}
+
+/** What can be laid over the paper. */
+private sealed interface Over {
+    data class Sudoku(val answer: Boolean) : Over
+    data object Crossword : Over
+    data class Cutting(val article: Article, val near: String?) : Over
+}
+
+/** The "Inside today" box: sections, stories that aren't at the top of the front page, and the back page. */
+private fun insideToday(front: FrontEdition, edition: List<Article>, plan: PaperPlan, paper: SetPaper?): List<InsideLine> {
+    if (edition.isEmpty()) return emptyList()
+    val top = (listOfNotNull(front.lead) + front.side).map { it.article.id }.toSet()
+    val sections = plan.sections.mapIndexedNotNull { i, section ->
+        val n = edition.count { a -> plan.sections.indexOfFirst { a.feedUrl in it.feeds } == i }
+        if (n == 0) null else InsideLine(
+            "${section.name}: ${inWords(n).lowercase()} ${if (n == 1) "story" else "stories"}",
+            paper?.pages?.firstOrNull { it is SectionPage && it.name == section.name }?.number ?: 0,
+        )
+    }.take(3)
+    val stories = (front.row1 + front.row2 + front.brief).map { it.article }.filter { it.id !in top }.take(4 - sections.size.coerceAtMost(2))
+        .map { InsideLine(it.title, paper?.pageOf?.get(it.id) ?: 0) }
+    val names = plan.back.map {
+        when (it) {
+            BackPart.SUDOKU -> 0 to "sudoku"
+            BackPart.CROSSWORD -> 1 to "crossword"
+            BackPart.STARS -> 2 to "your stars"
+            BackPart.ON_THIS_DAY -> 3 to "on this day"
+        }
+    }.sortedBy { it.first }.map { it.second }
+    val backLine = if (names.isEmpty()) null else InsideLine(
+        (if (names.size == 1) names[0] else names.dropLast(1).joinToString(", ") + " and " + names.last()).replaceFirstChar { it.uppercase() },
+        paper?.pages?.firstOrNull { it is BackPage }?.number ?: 0,
+    )
+    return stories + sections + listOfNotNull(backLine)
 }

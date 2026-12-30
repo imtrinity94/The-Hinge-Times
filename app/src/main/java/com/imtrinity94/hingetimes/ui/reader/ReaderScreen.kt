@@ -23,14 +23,12 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -51,8 +49,7 @@ import com.imtrinity94.hingetimes.ui.theme.InkSoft
 import com.imtrinity94.hingetimes.ui.theme.Masthead
 import com.imtrinity94.hingetimes.ui.theme.Paper
 import com.imtrinity94.hingetimes.ui.theme.Tinos
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -80,6 +77,18 @@ fun ReaderScreen(
     starredView: Boolean = false,
     /** The profile being read, or null for all sources. */
     profileName: String? = null,
+    /** Names the view when it is neither the paper nor one source: the starred stories or the Sunday edition. */
+    viewTitle: String? = null,
+    /** The full edition, already set into pages for this screen; null for every other view. */
+    paper: SetPaper? = null,
+    /** True for the full edition, whose pages come from outside as [paper]. */
+    fullEdition: Boolean = false,
+    back: BackContent? = null,
+    onAction: (PageAction) -> Unit = {},
+    /** The scissors: the story, and some text from the open page. */
+    onCut: (Article, String?) -> Unit = { _, _ -> },
+    /** Stories whose pages stayed open for a few seconds. */
+    onSeen: (List<String>) -> Unit = {},
 ) {
     val context = LocalContext.current
     val reduceMotion = remember {
@@ -123,16 +132,16 @@ fun ReaderScreen(
             }
         }
         HorizontalDivider(color = Ink, thickness = 1.dp)
-        if (onlySource != null) {
+        if (onlySource != null || viewTitle != null) {
             Row(
                 Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    if (starredView) "Your starred stories" else "Reading only $onlySource", fontFamily = Tinos, fontStyle = FontStyle.Italic, fontSize = 14.sp, color = InkSoft,
+                    viewTitle ?: "Reading only $onlySource", fontFamily = Tinos, fontStyle = FontStyle.Italic, fontSize = 14.sp, color = InkSoft,
                     maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
                 )
-                HeaderAction("Back to the paper", enabled = true, onClick = onShowAll)
+                HeaderAction(if (viewTitle != null && !starredView) "Back to its front page" else "Back to the paper", enabled = true, onClick = onShowAll)
             }
             HorizontalDivider(color = Ink, thickness = 1.dp)
         }
@@ -159,12 +168,14 @@ fun ReaderScreen(
                     articles, defaultTone, feedTones, reading, spread, page, onPageChange, reduceMotion,
                     endNote = when {
                         starredView -> "That's all your starred stories."
+                        viewTitle != null -> "That's the end of ${viewTitle.replaceFirstChar { it.lowercase() }}."
                         onlySource != null -> "That's all from $onlySource for now."
                         profileName != null -> "That's the end of today's $profileName."
                         else -> "That's the end of today's edition."
                     },
                     jumpTo = jumpTo, onJumped = onJumped,
                     starredIds = starredIds, onToggleStar = onToggleStar,
+                    paper = paper, fullEdition = fullEdition, back = back, onAction = onAction, onCut = onCut, onSeen = onSeen,
                 ) { url ->
                     if (url.isNotBlank()) runCatching {
                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -190,28 +201,35 @@ private fun Edition(
     onJumped: () -> Unit,
     starredIds: Set<String>,
     onToggleStar: (Article) -> Unit,
+    paper: SetPaper?,
+    fullEdition: Boolean,
+    back: BackContent?,
+    onAction: (PageAction) -> Unit,
+    onCut: (Article, String?) -> Unit,
+    onSeen: (List<String>) -> Unit,
     openLink: (String) -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val density = LocalDensity.current
         val w = constraints.maxWidth.toFloat()
         val h = constraints.maxHeight.toFloat()
-        val metrics = remember(w, h, spread, density) { PageMetrics(if (spread) w / 2f else w, h, density) }
-        val measurer = rememberTextMeasurer(cacheSize = 0)
+        val pageW = if (spread) w / 2f else w
         val pal = LocalPalette.current
-        val pages by produceState<List<PageSpec>?>(null, articles, metrics, defaultTone, feedTones, reading, pal) {
-            value = withContext(Dispatchers.Default) {
-                Paginator(
-                    measurer, metrics,
-                    toneFor = { url -> feedTones[url] ?: defaultTone },
-                    pal = pal, font = reading.font, textScale = reading.textScale,
-                ).paginate(articles)
-            }
-        }
-        val list = pages
-        if (list == null) {
+        val ready = paper?.takeIf { it.articles === articles && it.fits(pageW, h) }
+        // The full edition arrives set; other views, and a paper that is still being set for this size, are set here.
+        val own = rememberSetPaper(
+            articles, pageW, h, defaultTone, feedTones, reading,
+            plan = remember(reading) { PaperPlan(dropCaps = reading.dropCaps, pullQuotes = reading.pullQuotes) },
+            active = ready == null, waitMillis = if (fullEdition) 1500 else 0,
+        )
+        // Until the right pages are ready the last ones stay, unless a story is being looked for in the new ones.
+        val set = ready ?: own?.takeIf { it.articles === articles && it.fits(pageW, h) } ?: if (jumpTo == null) paper ?: own else null
+        if (set == null) {
             EmptyState("Setting the pages…", "", null, null)
         } else {
+            val list = set.pages
+            val metrics = set.metrics
+            val areas = remember(set) { PageAreas() }
             var viewer by remember { mutableStateOf<Pair<List<Block.Image>, Int>?>(null) }
             // One extra page at the end says the edition is over, so a turn past the last story never looks stuck.
             val count = list.size + 1
@@ -219,10 +237,20 @@ private fun Edition(
             // Opened from the front page: go to the first page of that story.
             LaunchedEffect(list, jumpTo) {
                 if (jumpTo != null) {
-                    val idx = list.indexOfFirst { it.article.id == jumpTo }
+                    val idx = list.indexOfFirst { it is PageSpec && it.article.id == jumpTo }
                     if (idx >= 0) onPageChange(idx)
                     onJumped()
                 }
+            }
+            LaunchedEffect(list, page, spread) {
+                delay(3_000)
+                val left = if (spread) page - page % 2 else page
+                val seen = listOfNotNull(list.getOrNull(left), if (spread) list.getOrNull(left + 1) else null)
+                    .filterIsInstance<PageSpec>().map { it.article.id }.distinct()
+                if (seen.isNotEmpty()) onSeen(seen)
+            }
+            fun act(a: PageAction) {
+                if (a is PageAction.Story) set.pageOf[a.id]?.let { onPageChange(it - 1) } else onAction(a)
             }
             PreloadPages(list, metrics, page.coerceIn(0, count - 1), spread)
             BookView(
@@ -233,7 +261,9 @@ private fun Edition(
                 reduceMotion = reduceMotion,
                 // Pictures and links open on a long press, so a plain tap anywhere always turns the page.
                 onLongPress = { idx, at ->
-                    list.getOrNull(idx)?.let { spec ->
+                    val open = list.getOrNull(idx)
+                    if (open != null && open !is PageSpec) areas.at(open.number, at)?.let { a -> if (a is PageAction.Event) openLink(a.url) else act(a) }
+                    (open as? PageSpec)?.let { spec ->
                         when (val target = hitTest(spec, metrics, at.x, at.y)) {
                             is PageTarget.Link -> openLink(target.url)
                             is PageTarget.Picture -> {
@@ -247,13 +277,29 @@ private fun Edition(
                 modifier = Modifier.fillMaxSize(),
                 paper = pal.paper,
                 onTap = { idx, at ->
-                    val spec = list.getOrNull(idx)
-                    // The star: the right-hand end of the strip at the top of the page (a finger-sized area).
-                    val starW = with(density) { 56.dp.toPx() }
-                    val starH = metrics.padTop + metrics.stripH + with(density) { 10.dp.toPx() }
-                    if (spec != null && at.y <= starH && at.x >= metrics.pageW - metrics.padX - starW) {
-                        onToggleStar(spec.article)
+                    val open = list.getOrNull(idx)
+                    val dp = density.density
+                    // The star and the scissors: finger-sized areas at the right-hand end of the strip at the top of the page.
+                    val inStrip = at.y <= metrics.padTop + metrics.stripH + 10 * dp
+                    val fromRight = metrics.pageW - metrics.padX - at.x
+                    if (open is PageSpec && inStrip && fromRight <= 26 * dp) {
+                        onToggleStar(open.article)
                         true
+                    } else if (open is PageSpec && inStrip && fromRight <= 72 * dp) {
+                        val text = open.pieces.firstNotNullOfOrNull { p ->
+                            when (p) {
+                                is DropCapPiece -> p.beside.layoutInput.text.text
+                                is TextPiece -> p.layout.layoutInput.text.text.takeIf { it.length > 120 }
+                                else -> null
+                            }
+                        }
+                        onCut(open.article, text?.take(80))
+                        true
+                    } else if (open != null && open !is PageSpec) {
+                        // A tap on a link in the history column still turns the page; a long press opens it.
+                        val a = areas.at(open.number, at)?.takeIf { it !is PageAction.Event }
+                        a?.let(::act)
+                        a != null
                     } else {
                         false
                     }
@@ -261,7 +307,8 @@ private fun Edition(
             ) { idx ->
                 NewsPage(
                     list.getOrNull(idx), metrics, list.size, endNote = if (idx == list.size) endNote else null,
-                    starred = list.getOrNull(idx)?.article?.id in starredIds,
+                    starred = (list.getOrNull(idx) as? PageSpec)?.article?.id in starredIds,
+                    areas = areas, back = back,
                 )
             }
             viewer?.let { (pictures, start) ->

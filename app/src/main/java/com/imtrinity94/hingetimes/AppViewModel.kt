@@ -31,11 +31,17 @@ data class ReadingSettings(
     val keepAwake: Boolean = true,
     /** Show today's front page on a foldable's outer screen while the inner one is in use. */
     val outerPage: Boolean = false,
+    /** Chosen among the paper's parts (see [Part]); here because they change how a story is set. */
+    val dropCaps: Boolean = false,
+    val pullQuotes: Boolean = false,
 )
 
 /** Progress and result of adding several sources at once. */
 /** Value of the reader filter that means "the starred stories" rather than one source. */
 const val STARRED = "starred:"
+
+/** The same for the Sunday edition. */
+const val SUNDAY = "sunday:"
 
 /** A fetched edition waiting for the reader. [fresh] is how many of its stories the open edition doesn't have. */
 data class Waiting(val articles: List<Article>, val fetchedAt: Long, val fresh: Int)
@@ -288,6 +294,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (_onlySource.value == null) mainEditionPage = _page.value
         _onlySource.value = STARRED
         _page.value = 0
+    }
+
+    /** Opens the Sunday edition at one of its stories; the place in the full edition is kept. */
+    fun readSunday(articleId: String) {
+        if (_onlySource.value == null) mainEditionPage = _page.value
+        _onlySource.value = SUNDAY
+        _page.value = 0
+        _jumpTo.value = articleId
     }
 
     fun toggleStar(a: Article) {
