@@ -330,11 +330,13 @@ class Paginator(
         val run = all.subSequence(from, all.length)
         val beside = measure(run, st.body, m.contentW - indent)
         if (beside.lineCount <= lines + 1) return false
-        val besideH = beside.getLineBottom(lines - 1)
-        if (spaceFor() < besideH) newPage()
         val end = beside.getLineEnd(lines - 1)
         val tail = run.subSequence(end, run.length)
         val rest = if (tail.isBlank()) null else measure(tail, st.body, m.contentW)
+        // The line under the drop cap keeps the same distance as the lines beside it.
+        val besideH = if (rest == null) beside.getLineBottom(lines - 1)
+        else beside.getLineBaseline(lines - 1) + (beside.getLineBaseline(1) - beside.getLineBaseline(0)) - rest.getLineBaseline(0)
+        if (spaceFor() < besideH) newPage()
         var restH = 0f
         if (rest != null) {
             val room = spaceFor() - besideH
