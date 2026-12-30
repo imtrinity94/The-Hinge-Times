@@ -26,7 +26,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.ImageShader
+import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
@@ -39,8 +49,10 @@ import com.imtrinity94.hingetimes.R
 import com.imtrinity94.hingetimes.ui.front.toRoman
 import com.imtrinity94.hingetimes.ui.theme.Ink
 import com.imtrinity94.hingetimes.ui.theme.InkSoft
+import com.imtrinity94.hingetimes.ui.theme.LocalPalette
 import com.imtrinity94.hingetimes.ui.theme.Masthead
 import com.imtrinity94.hingetimes.ui.theme.Paper
+import com.imtrinity94.hingetimes.ui.theme.PaperTheme
 import com.imtrinity94.hingetimes.ui.theme.Tinos
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
@@ -63,7 +75,7 @@ fun OuterPage() {
     val cal = Calendar.getInstance().apply { timeInMillis = now }
     fun date(pattern: String) = SimpleDateFormat(pattern, Locale.ENGLISH).format(Date(now))
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(Paper)) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(Paper).paperGrain()) {
         // Every size follows the screen, not the phone's text size: this page is a poster, not reading matter.
         val unit = min(maxWidth, maxHeight * 0.46f)
         Box(
@@ -100,6 +112,29 @@ fun OuterPage() {
                 }
             }
         }
+    }
+}
+
+/** A faint paper grain in the ink's colour, with a little shade towards the bottom right corner. */
+@Composable
+private fun Modifier.paperGrain(): Modifier {
+    val palette = LocalPalette.current
+    val tile = ImageBitmap.imageResource(R.drawable.paper_grain)
+    val grain = remember(tile) { ShaderBrush(ImageShader(tile, TileMode.Repeated, TileMode.Repeated)) }
+    val tint = remember(palette) { ColorFilter.tint(palette.ink) }
+    val strength = when (palette.theme) {
+        PaperTheme.SEPIA -> 0.7f
+        PaperTheme.NIGHT -> 0.45f
+        else -> 0.55f
+    }
+    return drawBehind {
+        drawRect(grain, alpha = strength, colorFilter = tint)
+        drawRect(
+            Brush.linearGradient(
+                0.6f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.06f),
+                start = Offset.Zero, end = Offset(size.width, size.height),
+            ),
+        )
     }
 }
 

@@ -2,6 +2,10 @@
 
 All notable changes to The Hinge Times. Newest first.
 
+## 0.15.1 — 2026-12-30
+
+- The front page on the outer screen now sits on paper with a faint grain, in Light, Sepia and Dark. The design is the same.
+
 ## 0.15.0 — 2026-12-29
 
 - New, and off until you switch it on: **Aa → Front page on the outer screen**. While you read on the open phone, the outer screen shows the logo, The Hinge Times and the date, in your paper colours. It never shows what you're reading.
