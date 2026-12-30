@@ -50,7 +50,14 @@ class PaperPictures {
         scenario.onActivity { a ->
             val v = a.findViewById<android.view.View>(android.R.id.content)
             val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
-            v.draw(android.graphics.Canvas(b))
+            val node = android.graphics.RenderNode("page").apply { setPosition(0, 0, v.width, v.height) }
+            v.draw(node.beginRecording()); node.endRecording()
+            android.media.ImageReader.newInstance(v.width, v.height, android.graphics.PixelFormat.RGBA_8888, 1).use { reader ->
+                val hw = android.graphics.HardwareRenderer().apply { setSurface(reader.surface); setContentRoot(node) }
+                hw.createRenderRequest().setWaitForPresent(true).syncAndDraw()
+                reader.acquireNextImage().use { b.copyPixelsFromBuffer(it.planes[0].buffer) }
+                hw.destroy()
+            }
             val o = ByteArrayOutputStream(); b.compress(Bitmap.CompressFormat.JPEG, 80, o)
             Base64.encodeToString(o.toByteArray(), Base64.NO_WRAP).chunked(3000).forEach { println("PIC $name $it") }
         }
