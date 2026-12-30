@@ -378,7 +378,7 @@ class FeedRepository(context: Context) {
         }
         return Article(
             id = o.optString("id"), feedUrl = o.optString("feedUrl"), source = o.optString("source"),
-            title = undouble(o.optString("title"), link = o.optString("link"), dateMillis = o.optLong("date")),
+            title = undouble(o.optString("title")), link = o.optString("link"), dateMillis = o.optLong("date"),
             dek = o.optString("dek"), blocks = blocks,
         )
     }
