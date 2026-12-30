@@ -246,7 +246,8 @@ private fun DrawScope.raise(depth: Float, leaf: Leaf, tilt: Offset, origin: Offs
 
 private fun DrawScope.raised(line: Line, leaf: Leaf, tilt: Offset, u: Float, extra: Float) {
     val origin = Offset((size.width - line.text.size.width) / 2f, (line.baseline + extra * line.part.share) * u - line.text.firstBaseline)
-    raise(line.depth * u, leaf, tilt, origin, SolidColor(leaf.gold.face)) { drawText(line.text, it, topLeft = origin) }
+    // Without an alpha of its own, text keeps the alpha it was last drawn with: the shadow's.
+    raise(line.depth * u, leaf, tilt, origin, SolidColor(leaf.gold.face)) { drawText(line.text, it, topLeft = origin, alpha = 1f) }
 }
 
 /** The double border, and the lines above and below the date. All gold. */
