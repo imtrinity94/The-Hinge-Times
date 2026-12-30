@@ -125,7 +125,7 @@ data class PaperPlan(
     val pullQuotes: Boolean = false,
 )
 
-class PageStyles(private val scale: Float, family: FontFamily, pal: Palette) {
+class PageStyles(private val scale: Float, private val family: FontFamily, private val pal: Palette) {
     private fun s(v: Float) = (v * scale).sp
     val headline = TextStyle(fontFamily = family, fontWeight = FontWeight.Bold, fontSize = s(27f), lineHeight = s(30f), color = pal.ink, letterSpacing = (-0.2).sp)
     val dek = TextStyle(fontFamily = family, fontStyle = FontStyle.Italic, fontSize = s(15f), lineHeight = s(21f), color = pal.inkSoft)
