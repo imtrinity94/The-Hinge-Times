@@ -2,6 +2,13 @@
 
 All notable changes to The Hinge Times. Newest first.
 
+## 0.16.0 — 2026-12-30
+
+- The outer screen now shows today's front page in the app's own style: the masthead, the lead story with its picture, and In brief. It shows the front page, not the page you're on.
+- After 30 seconds it rests as the name and the date, dim on black. Tap it to bring the front page back.
+- Phones that don't offer their outer screen the usual way are now asked in a second way too. The note under **Aa → Front page on the outer screen** says which one applies.
+- The gold letters, the paper grain, the light that followed the tilt and the page-turning logo are gone from the outer screen.
+
 ## 0.15.1 — 2026-12-30
 
 - The front page on the outer screen now sits on paper with a faint grain. Its letters are black on Light and Sepia and white on Dark, raised off the paper with gold edges, inside a gold border.

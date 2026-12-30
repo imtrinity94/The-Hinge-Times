@@ -29,7 +29,7 @@ data class ReadingSettings(
     val textScale: Float = 1f,
     /** Keep the screen from dimming or turning off while reading (until 10 minutes without a touch). */
     val keepAwake: Boolean = true,
-    /** Show the paper's name and date on a foldable's outer screen while the inner one is in use. */
+    /** Show today's front page on a foldable's outer screen while the inner one is in use. */
     val outerPage: Boolean = false,
 )
 

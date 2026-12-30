@@ -6,6 +6,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.runtime.DisposableEffect
 import kotlinx.coroutines.delay
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.ui.platform.LocalView
 import android.graphics.Color as AndroidColor
@@ -13,6 +14,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import androidx.compose.ui.Alignment
+import com.imtrinity94.hingetimes.ui.front.FrontEdition
 import com.imtrinity94.hingetimes.ui.front.FrontPage
 import com.imtrinity94.hingetimes.ui.front.FrontPicker
 import com.imtrinity94.hingetimes.ui.front.NewStoriesNotice
@@ -60,6 +62,10 @@ class MainActivity : ComponentActivity() {
 
     private val vm: AppViewModel by viewModels()
 
+    /** Today's front page, for the outer screen. */
+    private var front by mutableStateOf<FrontEdition?>(null)
+    private var frontStories by mutableIntStateOf(0)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.light(AndroidColor.WHITE, AndroidColor.WHITE),
@@ -73,7 +79,9 @@ class MainActivity : ComponentActivity() {
             packageManager.hasSystemFeature(PackageManager.FEATURE_SENSOR_HINGE_ANGLE)
         val outer = OuterScreen(this) {
             val reading by vm.reading.collectAsStateWithLifecycle()
-            HingeTimesTheme(reading.theme.resolve(isSystemInDarkTheme())) { OuterPage() }
+            HingeTimesTheme(reading.theme.resolve(isSystemInDarkTheme())) {
+                OuterPage(front, frontStories, reading.font)
+            }
         }
         if (isFoldable) outer.start()
         setContent {
@@ -97,10 +105,11 @@ class MainActivity : ComponentActivity() {
                     !isFoldable -> null
                     offer == OuterOffer.READY -> OUTER_NOTE
                     !unfolded -> "$OUTER_NOTE Unfold the phone to see it."
+                    offer == OuterOffer.MAYBE -> "$OUTER_NOTE Your phone doesn't offer its outer screen the usual way, so the app tries another one. If the outer screen stays dark, your phone doesn't allow it."
                     offer == OuterOffer.NOT_NOW -> "Your phone isn't lending its outer screen to apps right now."
                     else -> "Your phone doesn't let apps use the outer screen while it's open."
                 }
-                App(vm, reading, outerNote = outerNote, foldIsVertical = fold?.orientation == FoldingFeature.Orientation.VERTICAL, isFoldable = isFoldable)
+                App(vm, reading, outerNote = outerNote, foldIsVertical = fold?.orientation == FoldingFeature.Orientation.VERTICAL, isFoldable = isFoldable, onFront = { page, stories -> front = page; frontStories = stories })
             }
         }
     }
@@ -123,10 +132,10 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private const val OUTER_NOTE = "While the phone is open, the outer screen shows The Hinge Times and the date, never what you're reading. Uses a little more battery."
+private const val OUTER_NOTE = "While the phone is open, the outer screen shows today's front page, not the page you're on. After 30 seconds only the name and date stay; tap it to bring the page back. Uses a little more battery."
 
 @Composable
-private fun App(vm: AppViewModel, reading: ReadingSettings, outerNote: String?, foldIsVertical: Boolean, isFoldable: Boolean) {
+private fun App(vm: AppViewModel, reading: ReadingSettings, outerNote: String?, foldIsVertical: Boolean, isFoldable: Boolean, onFront: (FrontEdition, Int) -> Unit) {
     val feeds by vm.feeds.collectAsStateWithLifecycle()
     val articles by vm.articles.collectAsStateWithLifecycle()
     val refreshing by vm.refreshing.collectAsStateWithLifecycle()
@@ -171,6 +180,7 @@ private fun App(vm: AppViewModel, reading: ReadingSettings, outerNote: String?, 
         }
     }
     val front = remember(edition, feedTones, tone) { FrontPicker.build(edition, toneFor = { url -> feedTones[url] ?: tone }) }
+    LaunchedEffect(front, edition.size) { onFront(front, edition.size) }
     val onlyTitle = feeds.firstOrNull { it.feedUrl == onlySource }?.title
     // "front" (the front page), "reader" (the paged paper), "sources", "settings".
     var screen by rememberSaveable { mutableStateOf("front") }

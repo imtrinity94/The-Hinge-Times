@@ -12,8 +12,8 @@ android {
         applicationId = "com.imtrinity94.hingetimes"
         minSdk = 26
         targetSdk = 36
-        versionCode = 27
-        versionName = "0.15.1"
+        versionCode = 28
+        versionName = "0.16.0"
     }
 
     // One fixed key for every build, so a new APK installs over the previous one.
