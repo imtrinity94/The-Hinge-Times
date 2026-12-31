@@ -321,6 +321,7 @@
     if (m === "front") { buildFront(); front.hidden = false; book.style.display = "none"; front.scrollTop = 0; hint.textContent = "This is the front page. Scroll it, and tap a story to open the paper at that story."; }
     else { front.hidden = true; book.style.display = ""; render(); }
   }
+  document.querySelector(".app-mast").addEventListener("click", function () { setMode("front"); });
   document.querySelectorAll("[data-mode]").forEach(function (b) { b.addEventListener("click", function () { setMode(b.getAttribute("data-mode")); }); });
 
   var mode = "front";

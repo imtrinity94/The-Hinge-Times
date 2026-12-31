@@ -440,6 +440,7 @@ private fun App(vm: AppViewModel, extras: ExtrasViewModel, saved: ReadingSetting
                         spread = spread,
                         page = page,
                         onPageChange = vm::setPage,
+                        onHome = { vm.showAll(); if (hasFront) open("front") },
                         onOpenSources = { open("sources") },
                         onRefresh = vm::update,
                         onShowAll = {

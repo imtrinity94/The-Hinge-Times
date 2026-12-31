@@ -67,6 +67,8 @@ fun ReaderScreen(
     spread: Boolean,
     page: Int,
     onPageChange: (Int) -> Unit,
+    /** Tapping the paper's name: always the front page. */
+    onHome: () -> Unit,
     onOpenSources: () -> Unit,
     onRefresh: () -> Unit,
     onShowAll: () -> Unit,
@@ -119,7 +121,7 @@ fun ReaderScreen(
                 )
                 Nameplate(
                     "The Hinge Times", 30.dp,
-                    Modifier.align(Alignment.Center).widthIn(max = beside).clickable(onClickLabel = "Open sources", role = Role.Button, onClick = onOpenSources),
+                    Modifier.align(Alignment.Center).widthIn(max = beside).clickable(onClickLabel = "Open the front page", role = Role.Button, onClick = onHome),
                 )
                 Box(Modifier.align(Alignment.CenterEnd)) { actions() }
             } else {
@@ -127,7 +129,7 @@ fun ReaderScreen(
                     Box(Modifier.weight(1f)) {
                         Nameplate(
                             "The Hinge Times", 22.dp,
-                            Modifier.padding(end = 8.dp).clickable(onClickLabel = "Open sources", role = Role.Button, onClick = onOpenSources),
+                            Modifier.padding(end = 8.dp).clickable(onClickLabel = "Open the front page", role = Role.Button, onClick = onHome),
                         )
                     }
                     actions()
