@@ -36,6 +36,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.imtrinity94.hingetimes.ui.Nameplate
 import com.imtrinity94.hingetimes.ui.theme.Ink
 import com.imtrinity94.hingetimes.ui.theme.Masthead
 import com.imtrinity94.hingetimes.ui.theme.InkSoft
@@ -205,7 +206,7 @@ private fun EndPage(totalPages: Int, note: String) {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text("The Hinge Times", fontFamily = Masthead, fontSize = 30.sp, color = Ink)
+        Nameplate("The Hinge Times", 32.dp)
         Spacer(Modifier.height(12.dp))
         Text(
             note,

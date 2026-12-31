@@ -37,6 +37,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.layout.widthIn
+import com.imtrinity94.hingetimes.ui.Nameplate
 import com.imtrinity94.hingetimes.ReadingSettings
 import com.imtrinity94.hingetimes.data.Article
 import com.imtrinity94.hingetimes.data.Block
@@ -99,7 +101,9 @@ fun ReaderScreen(
     Column(Modifier.fillMaxSize()) {
         // Masthead bar. Wide screens: date · centred masthead · actions. Narrow screens: masthead · actions.
         BoxWithConstraints(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 12.dp)) {
-            val wide = maxWidth >= 560.dp
+            val scale = LocalDensity.current.fontScale.coerceAtLeast(1f)
+            val wide = maxWidth >= 640.dp * scale
+            val beside = maxWidth - 430.dp * scale
             val actions = @Composable {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     HeaderAction(if (refreshing) "Updating…" else "Update", enabled = !refreshing && hasFeeds, onClick = onRefresh)
@@ -113,18 +117,17 @@ fun ReaderScreen(
                     fontFamily = Tinos, fontStyle = FontStyle.Italic, fontSize = 13.sp, color = InkSoft,
                     maxLines = 1, modifier = Modifier.align(Alignment.CenterStart),
                 )
-                Text(
-                    "The Hinge Times", fontFamily = Masthead, fontSize = 28.sp, color = Ink, maxLines = 1,
-                    modifier = Modifier.align(Alignment.Center).clickable(onClickLabel = "Open sources", role = Role.Button, onClick = onOpenSources),
+                Nameplate(
+                    "The Hinge Times", 30.dp,
+                    Modifier.align(Alignment.Center).widthIn(max = beside).clickable(onClickLabel = "Open sources", role = Role.Button, onClick = onOpenSources),
                 )
                 Box(Modifier.align(Alignment.CenterEnd)) { actions() }
             } else {
                 Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f)) {
-                        Text(
-                            "The Hinge Times", fontFamily = Masthead, fontSize = 21.sp, color = Ink,
-                            maxLines = 1, softWrap = false,
-                            modifier = Modifier.clickable(onClickLabel = "Open sources", role = Role.Button, onClick = onOpenSources),
+                        Nameplate(
+                            "The Hinge Times", 22.dp,
+                            Modifier.padding(end = 8.dp).clickable(onClickLabel = "Open sources", role = Role.Button, onClick = onOpenSources),
                         )
                     }
                     actions()

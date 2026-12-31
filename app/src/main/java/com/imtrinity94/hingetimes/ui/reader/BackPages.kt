@@ -42,6 +42,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.imtrinity94.hingetimes.ui.Nameplate
 import com.imtrinity94.hingetimes.data.CrosswordPuzzle
 import com.imtrinity94.hingetimes.data.Horoscope
 import com.imtrinity94.hingetimes.data.PastEvent
@@ -230,10 +231,7 @@ private fun BackPageBody(p: BackPage, c: BackContent, width: Dp, height: Dp, are
     val k = c.textScale * opticalScale(c.font)
     Column(Modifier.fillMaxSize()) {
         if (p.first) {
-            Text(
-                "The Back Page", fontFamily = Masthead, fontSize = 40.sp, lineHeight = 48.sp, color = Ink, maxLines = 1,
-                textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().height((BACK_TITLE_H - 20).dp),
-            )
+            Nameplate("The Back Page", 42.dp, Modifier.fillMaxWidth().height((BACK_TITLE_H - 20).dp))
             HorizontalDivider(color = Ink, thickness = 3.dp)
             Spacer(Modifier.height(17.dp))
         }
