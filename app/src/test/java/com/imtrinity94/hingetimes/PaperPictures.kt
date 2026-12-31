@@ -145,6 +145,15 @@ class PaperPictures {
         tap("Aa"); tap("See this week"); print("sun-1front"); tap("Bread, slowly"); print("sun-2story")
     }
 
+    @Test fun names() {
+        for ((q, f) in listOf("w320dp-h640dp" to 1f, "w384dp-h900dp" to 1.3f, "w600dp-h800dp" to 1f, "w700dp-h800dp" to 1f, "w750dp-h832dp" to 1f, "w832dp-h750dp" to 1f, "w832dp-h750dp" to 1.1f, "w832dp-h750dp" to 1.5f, "w1000dp-h700dp" to 1f, "w1280dp-h800dp" to 1f)) {
+            org.robolectric.RuntimeEnvironment.setQualifiers(q + "-xhdpi"); org.robolectric.RuntimeEnvironment.setFontScale(f)
+            seed("PAPER", false)
+            val n = "nm-" + q.substring(1, q.indexOf("dp")) + "-" + (f * 10).toInt()
+            print(n + "a"); tap("First light over"); print(n + "b"); scenario.close()
+        }
+    }
+
     @Test fun online() = runBlocking {
         val x = Extras(app)
         println("LIVE events " + runCatching { x.events(LocalDate.now()) }.fold({ l -> l.joinToString(" | ") }, { it.toString() }))
