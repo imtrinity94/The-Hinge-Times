@@ -85,7 +85,7 @@ class PaperPictures {
         }
         FeedRepository(app).run { saveFeeds(feeds); saveArticles(list); saveStarred(listOf(list[0], list[5])); saveProfiles(listOf(Profile("t", "Tech", setOf(feeds[3].feedUrl)))) }
         app.getSharedPreferences("hinge_times", Context.MODE_PRIVATE).edit().putString("theme", theme).putString("tone", "ORIGINAL").putString("sign", "CAPRICORN")
-            .putString("city", "New Delhi\tDelhi, India\tIN\t28.61\t77.21\tAsia/Kolkata").putBoolean("part.SECTIONS", sections).putBoolean("part.PULL_QUOTES", true).commit()
+            .putString("city", "Greater Noida\tDelhi, India\tIN\t28.61\t77.21\tAsia/Kolkata").putBoolean("part.SECTIONS", sections).putBoolean("part.PULL_QUOTES", true).commit()
         scenario = ActivityScenario.launch(MainActivity::class.java)
         settle()
         scenario.onActivity { a ->
@@ -146,11 +146,11 @@ class PaperPictures {
     }
 
     @Test fun names() {
-        for ((q, f) in listOf("w320dp-h640dp" to 1f, "w384dp-h900dp" to 1.3f, "w600dp-h800dp" to 1f, "w700dp-h800dp" to 1f, "w750dp-h832dp" to 1f, "w832dp-h750dp" to 1f, "w832dp-h750dp" to 1.1f, "w832dp-h750dp" to 1.5f, "w1000dp-h700dp" to 1f, "w1280dp-h800dp" to 1f)) {
+        for ((q, f) in listOf("w320dp-h640dp" to 1f, "w384dp-h900dp" to 1.3f, "w750dp-h832dp" to 1f, "w832dp-h750dp" to 1f, "w832dp-h750dp" to 1.1f, "w832dp-h750dp" to 1.5f, "w832dp-h750dp" to 1.2f)) {
             org.robolectric.RuntimeEnvironment.setQualifiers(q + "-xhdpi"); org.robolectric.RuntimeEnvironment.setFontScale(f)
             seed("PAPER", false)
             val n = "nm-" + q.substring(1, q.indexOf("dp")) + "-" + (f * 10).toInt()
-            print(n + "a"); tap("First light over"); print(n + "b"); scenario.close()
+            print(n + "a"); tap("First light over"); print(n + "b"); tap("The Hinge Times"); rule.onAllNodes(hasText("INSIDE TODAY")).onFirst().assertExists(); println("LIVE home ok " + n); scenario.close()
         }
     }
 
