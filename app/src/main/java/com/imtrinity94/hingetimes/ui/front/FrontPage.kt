@@ -202,7 +202,8 @@ private fun Masthead(
     BoxWithConstraints(Modifier.fillMaxWidth()) {
     val width = maxWidth
     // The notes stand beside the name only where that leaves it room to be the largest thing on the page.
-    val ears = almanac != null && width >= (2 * (EAR_W + EAR_GAP) + 400).dp && LocalDensity.current.fontScale <= 1.16f
+    val earW = EAR_W * LocalDensity.current.fontScale.coerceAtLeast(1f)
+    val ears = almanac != null && width >= (2 * (earW + EAR_GAP) + 400).dp
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Small("Vol. $volume · No. $number", Modifier)
@@ -217,15 +218,14 @@ private fun Masthead(
             HeaderLink("Aa", enabled = true, onClick = onOpenSettings)
         }
         HorizontalDivider(color = Ink, thickness = 1.dp)
-        val sources = Modifier.clickable(onClickLabel = "Open sources", role = Role.Button, onClick = onOpenSources)
         if (ears && almanac != null) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                WeatherEar(almanac, onChooseCity, Modifier.width(EAR_W.dp))
-                Nameplate("The Hinge Times", 76.dp, sources.weight(1f).padding(horizontal = EAR_GAP.dp))
-                SunEar(almanac, Modifier.width(EAR_W.dp))
+                WeatherEar(almanac, onChooseCity, Modifier.width(earW.dp))
+                Nameplate("The Hinge Times", 76.dp, Modifier.weight(1f).padding(horizontal = EAR_GAP.dp))
+                SunEar(almanac, Modifier.width(earW.dp))
             }
         } else {
-            Nameplate("The Hinge Times", nameSizeFor(width), sources.fillMaxWidth())
+            Nameplate("The Hinge Times", nameSizeFor(width), Modifier.fillMaxWidth())
         }
         HorizontalDivider(color = Ink, thickness = 1.dp)
         Row(verticalAlignment = Alignment.CenterVertically) {

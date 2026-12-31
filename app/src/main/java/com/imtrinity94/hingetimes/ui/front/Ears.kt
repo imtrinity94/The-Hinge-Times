@@ -79,7 +79,8 @@ private fun Line(text: String, size: Float = 13f, bold: Boolean = false, italic:
 private fun Credit(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     Text(
-        "Weather by Open-Meteo.com", fontFamily = Tinos, fontSize = 10.sp, lineHeight = 12.sp, color = InkSoft, textDecoration = TextDecoration.Underline, maxLines = 1,
+        "Weather by Open-Meteo.com", fontFamily = Tinos, fontSize = 10.sp, lineHeight = 12.sp, letterSpacing = 0.2.sp, color = InkSoft, textDecoration = TextDecoration.Underline,
+        maxLines = 1, softWrap = false,
         modifier = modifier.clickable(onClickLabel = "Open Open-Meteo") {
             runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://open-meteo.com/")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
         }.padding(vertical = 3.dp),

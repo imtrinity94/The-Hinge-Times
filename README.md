@@ -78,7 +78,8 @@ The paper keeps the everyday things to a plain tap, and puts the extras behind a
 | Where | What it does |
 |---|---|
 | Front page | Today's edition as a broadsheet. Tap a story to open the paper at that story. Scroll to the bottom for **Read today's paper from page one** |
-| The masthead (*The Hinge Times*) | Opens **Sources** |
+| **The Hinge Times** (above a story) | Opens the front page |
+| **Sources** | Your sources and profiles |
 | **All** and your profiles (under the masthead) | Switches the paper to one group of sources, or back to everything. Make profiles under **Sources → Profiles** |
 | **Update** | Fetches new stories from all your sources |
 | **New stories · Show** (small notice at the bottom) | Brings in stories that arrived while you were reading |

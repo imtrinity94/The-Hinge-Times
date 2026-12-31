@@ -371,3 +371,4 @@ nav { align-items: center; }
 .bp-mini { flex: none; align-self: flex-start; width: 112px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 1px; background: var(--tx); border: 1px solid var(--tx); }
 .bp-mini i { aspect-ratio: 1; background: var(--pg); font-style: normal; font-size: 7px; line-height: 1; padding: 2px; }
 .bp-mini .k { background: var(--tx); }
+.app-mast { cursor: pointer; }
