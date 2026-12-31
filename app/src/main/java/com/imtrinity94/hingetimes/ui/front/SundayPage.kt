@@ -31,6 +31,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.imtrinity94.hingetimes.ui.nameSizeFor
+import com.imtrinity94.hingetimes.ui.Nameplate
 import com.imtrinity94.hingetimes.data.Article
 import com.imtrinity94.hingetimes.data.PictureTone
 import com.imtrinity94.hingetimes.data.SundayEdition
@@ -58,7 +60,7 @@ fun SundayBanner(onOpen: () -> Unit) {
         Modifier.fillMaxWidth().border(1.dp, Ink).clickable(role = Role.Button, onClick = onOpen).padding(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text("The Sunday Edition", fontFamily = Masthead, fontSize = 26.sp, color = Ink, maxLines = 1)
+        Nameplate("The Sunday Edition", 28.dp)
         Text("The stories you starred this week, and some you missed ›", fontFamily = Tinos, fontStyle = FontStyle.Italic, fontSize = 15.sp, color = InkSoft, textAlign = TextAlign.Center)
     }
 }
@@ -70,6 +72,7 @@ fun SundayPage(edition: SundayEdition, today: LocalDate, font: BodyFont, textSca
     val k = textScale * opticalScale(font)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= 600.dp
+        val name = nameSizeFor(maxWidth - if (wide) 56.dp else 32.dp)
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = if (wide) 28.dp else 16.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -82,7 +85,7 @@ fun SundayPage(edition: SundayEdition, today: LocalDate, font: BodyFont, textSca
                     Small(size(edition), Modifier.weight(1f), end = true)
                 }
                 HorizontalDivider(color = Ink, thickness = 1.dp)
-                Text("The Hinge Times", fontFamily = Masthead, fontSize = if (wide) 64.sp else 36.sp, color = Ink, maxLines = 1)
+                Nameplate("The Hinge Times", name, Modifier.fillMaxWidth())
                 Text("Sunday Edition", fontFamily = Tinos, fontStyle = FontStyle.Italic, fontSize = if (wide) 24.sp else 19.sp, color = Ink)
                 HorizontalDivider(color = Ink, thickness = 1.dp)
                 Small(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.ENGLISH).format(today), Modifier)

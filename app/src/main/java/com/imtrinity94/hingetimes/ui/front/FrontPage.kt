@@ -60,11 +60,12 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.imtrinity94.hingetimes.data.Article
 import com.imtrinity94.hingetimes.data.Profile
+import com.imtrinity94.hingetimes.ui.Nameplate
+import com.imtrinity94.hingetimes.ui.nameSizeFor
 import com.imtrinity94.hingetimes.ui.theme.BodyFont
 import com.imtrinity94.hingetimes.ui.theme.Ink
 import com.imtrinity94.hingetimes.ui.theme.InkSoft
 import com.imtrinity94.hingetimes.ui.theme.LocalPalette
-import com.imtrinity94.hingetimes.ui.theme.Masthead
 import com.imtrinity94.hingetimes.ui.theme.Rule
 import com.imtrinity94.hingetimes.ui.theme.Tinos
 import com.imtrinity94.hingetimes.ui.theme.familyFor
@@ -198,6 +199,10 @@ private fun Masthead(
     val number = cal.get(Calendar.DAY_OF_YEAR)
     val date = SimpleDateFormat(if (wide) "EEEE, d MMMM yyyy" else "EEE, d MMM yyyy", Locale.ENGLISH).format(Date())
     val edition = if (updatedAt > 0) "Edition of " + SimpleDateFormat("HH:mm", Locale.ENGLISH).format(Date(updatedAt)) else ""
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+    val width = maxWidth
+    // The notes stand beside the name only where that leaves it room to be the largest thing on the page.
+    val ears = almanac != null && width >= (2 * (EAR_W + EAR_GAP) + 400).dp && LocalDensity.current.fontScale <= 1.16f
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Small("Vol. $volume · No. $number", Modifier)
@@ -212,24 +217,15 @@ private fun Masthead(
             HeaderLink("Aa", enabled = true, onClick = onOpenSettings)
         }
         HorizontalDivider(color = Ink, thickness = 1.dp)
-        val name = @Composable { size: Float, modifier: Modifier ->
-            Text(
-                "The Hinge Times", fontFamily = Masthead, fontSize = size.sp, color = Ink, textAlign = TextAlign.Center, maxLines = 1, softWrap = false,
-                modifier = modifier.clickable(onClickLabel = "Open sources", role = Role.Button, onClick = onOpenSources),
-            )
-        }
-        if (wide && almanac != null) {
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
-                // The name gives up some size rather than touch the notes on either side of it.
-                val size = ((maxWidth.value - 2 * EAR_W) / (6.9f * LocalDensity.current.fontScale)).coerceIn(36f, 64f)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    WeatherEar(almanac, onChooseCity, Modifier.width(EAR_W.dp))
-                    name(size, Modifier.weight(1f))
-                    SunEar(almanac, Modifier.width(EAR_W.dp))
-                }
+        val sources = Modifier.clickable(onClickLabel = "Open sources", role = Role.Button, onClick = onOpenSources)
+        if (ears && almanac != null) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                WeatherEar(almanac, onChooseCity, Modifier.width(EAR_W.dp))
+                Nameplate("The Hinge Times", 76.dp, sources.weight(1f).padding(horizontal = EAR_GAP.dp))
+                SunEar(almanac, Modifier.width(EAR_W.dp))
             }
         } else {
-            name(if (wide) 64f else 36f, Modifier.fillMaxWidth())
+            Nameplate("The Hinge Times", nameSizeFor(width), sources.fillMaxWidth())
         }
         HorizontalDivider(color = Ink, thickness = 1.dp)
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -242,16 +238,18 @@ private fun Masthead(
             }
             Small(listOf(edition, "$totalStories stories").filter { it.isNotBlank() }.joinToString(" · "), Modifier, end = true)
         }
-        if (!wide && almanac != null) {
+        if (!ears && almanac != null) {
             HorizontalDivider(color = Rule)
             AlmanacRow(almanac, onChooseCity)
         }
         HorizontalDivider(color = Ink, thickness = 3.dp)
     }
+    }
 }
 
 /** Width in dp of the notes on either side of the name. */
-private const val EAR_W = 138f
+private const val EAR_W = 138
+private const val EAR_GAP = 14
 
 /** "Back page: Sudoku, Crossword …" under the masthead. Each one opens the page it is printed on. */
 @Composable
@@ -262,7 +260,7 @@ private fun BackLinks(links: List<InsideLine>, wide: Boolean, onOpenPage: (Int) 
             Spacer(Modifier.width(if (wide) 6.dp else 3.dp))
             links.forEach { link ->
                 Box(
-                    Modifier.heightIn(min = 48.dp).clickable(enabled = link.page > 0, onClickLabel = "Open ${link.title}", role = Role.Button) { onOpenPage(link.page) }
+                    Modifier.heightIn(min = 40.dp).clickable(enabled = link.page > 0, onClickLabel = "Open ${link.title}", role = Role.Button) { onOpenPage(link.page) }
                         .padding(horizontal = if (wide) 8.dp else 5.dp),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -285,7 +283,7 @@ private fun ProfileTabs(profiles: List<Profile>, selected: String?, onSelect: (S
             (listOf<Pair<String?, String>>(null to "All") + profiles.map { it.id to it.name }).forEach { (id, name) ->
                 val on = id == selected
                 Box(
-                    Modifier.heightIn(min = 48.dp).selectable(selected = on, onClick = { onSelect(id) }, role = Role.Tab).padding(horizontal = 12.dp),
+                    Modifier.heightIn(min = 40.dp).selectable(selected = on, onClick = { onSelect(id) }, role = Role.Tab).padding(horizontal = 12.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(

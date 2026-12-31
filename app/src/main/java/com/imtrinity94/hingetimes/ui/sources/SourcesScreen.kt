@@ -1,6 +1,7 @@
 package com.imtrinity94.hingetimes.ui.sources
 
 import androidx.compose.runtime.LaunchedEffect
+import com.imtrinity94.hingetimes.ui.Nameplate
 import com.imtrinity94.hingetimes.BulkState
 import androidx.compose.ui.platform.LocalContext
 import androidx.activity.result.contract.ActivityResultContracts
@@ -135,7 +136,7 @@ private fun SourceList(
     val mod = if (scroll) Modifier.fillMaxSize().verticalScroll(rememberScrollState()) else Modifier.fillMaxWidth()
     Column(mod.padding(horizontal = 24.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("The Hinge Times", fontFamily = Masthead, fontSize = 36.sp, color = Ink)
+            Nameplate("The Hinge Times", 38.dp)
             Text(
                 "YOUR SOURCES · ${feeds.size}", fontFamily = Tinos, fontSize = 12.sp, letterSpacing = 1.6.sp, color = Ink,
                 modifier = Modifier.padding(top = 4.dp),

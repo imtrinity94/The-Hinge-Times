@@ -2,6 +2,11 @@
 
 All notable changes to The Hinge Times. Newest first.
 
+## 0.17.2 — 2026-12-31
+
+- **The name is never cut off.** The Hinge Times at the top of the page is now fitted to the real width of its letters, on every screen and text size. The space above and below it follows its size.
+- Where the weather and the sun don't leave the name enough room beside them, they move to a line below it.
+
 ## 0.17.1 — 2026-12-30
 
 - **Links to the back page.** A row under the masthead opens the sudoku, the crossword, your stars or On this day directly. Parts you have switched off are left out.

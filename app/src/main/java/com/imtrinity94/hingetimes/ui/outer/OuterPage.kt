@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.imtrinity94.hingetimes.ui.Nameplate
 import com.imtrinity94.hingetimes.ui.front.Body
 import com.imtrinity94.hingetimes.ui.front.FrontEdition
 import com.imtrinity94.hingetimes.ui.front.FrontStory
@@ -188,12 +189,7 @@ private val REST_SOFT = Color(0xFF8A857B)
 private val REST_RULE = Color(0xFF5B5850)
 
 @Composable
-private fun Name(size: Float, color: Color) {
-    Text(
-        "The Hinge Times", fontFamily = Masthead, fontSize = size.sp, lineHeight = (size * 1.3f).sp, color = color,
-        textAlign = TextAlign.Center, maxLines = 1, softWrap = false, modifier = Modifier.fillMaxWidth(),
-    )
-}
+private fun Name(size: Float, color: Color) = Nameplate("The Hinge Times", size.dp, Modifier.fillMaxWidth(), color)
 
 /** Stacks its children from the top and leaves out everything from the first one that doesn't fit whole. */
 @Composable
