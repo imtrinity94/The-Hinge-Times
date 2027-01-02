@@ -8,7 +8,6 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import com.imtrinity94.hingetimes.data.*
-import com.sun.net.httpserver.HttpServer
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
@@ -19,7 +18,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
-import java.net.InetSocketAddress
+import java.net.ServerSocket
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
@@ -29,24 +28,29 @@ import java.util.concurrent.atomic.AtomicInteger
 class PitchUpdate {
     @get:Rule val rule = createEmptyComposeRule()
     private val app get() = ApplicationProvider.getApplicationContext<Context>()
-    private val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+    private val server = ServerSocket(0, 50, java.net.InetAddress.getByName("127.0.0.1"))
     private val hits = AtomicInteger()
     @Volatile private var items = listOf("Apples", "Bridges")
-    private val root get() = "http://127.0.0.1:${server.address.port}"
+    private val root get() = "http://127.0.0.1:${server.localPort}"
     private val pool = Executors.newCachedThreadPool()
 
     @Before fun serve() {
-        server.executor = pool
-        server.createContext("/good") { x ->
-            hits.incrementAndGet(); Thread.sleep(700)
-            val b = ("<rss version=\"2.0\"><channel><title>Good</title><link>https://good.invalid</link>" + items.mapIndexed { i, t ->
-                "<item><title>$t today</title><link>https://good.invalid/$t</link><guid>$t</guid><pubDate>Sat, 02 Jan 2027 0${i + 1}:00:00 GMT</pubDate><description>A long enough sentence about $t.</description></item>" }.joinToString("") + "</channel></rss>").toByteArray()
-            x.sendResponseHeaders(200, b.size.toLong()); x.responseBody.use { it.write(b) }
+        pool.execute {
+            while (!server.isClosed) { val so = runCatching { server.accept() }.getOrNull() ?: break; pool.execute { runCatching { so.use(::answer) } } }
         }
-        server.createContext("/bad") { x -> x.sendResponseHeaders(500, -1); x.close() }
-        server.start()
     }
-    @After fun stop() { server.stop(0); pool.shutdownNow() }
+    private fun answer(so: java.net.Socket) {
+        val r = so.getInputStream().bufferedReader(); val path = r.readLine().split(" ")[1]
+        while (r.readLine().isNotEmpty()) Unit
+        var b = ByteArray(0); var code = "500 Oops"
+        if (path == "/good") {
+            hits.incrementAndGet(); Thread.sleep(700); code = "200 OK"
+            b = ("<rss version=\"2.0\"><channel><title>Good</title><link>https://good.invalid</link>" + items.mapIndexed { i, t ->
+                "<item><title>$t today</title><link>https://good.invalid/$t</link><guid>$t</guid><pubDate>Sat, 02 Jan 2027 0${i + 1}:00:00 GMT</pubDate><description>A long enough sentence about $t.</description></item>" }.joinToString("") + "</channel></rss>").toByteArray()
+        }
+        so.getOutputStream().run { write("HTTP/1.1 $code\r\nContent-Type: text/xml\r\nContent-Length: ${b.size}\r\nConnection: close\r\n\r\n".toByteArray()); write(b); flush() }
+    }
+    @After fun stop() { server.close(); pool.shutdownNow() }
 
     private fun provider(caller: String?) = Robolectric.setupContentProvider(StoriesProvider::class.java, "com.imtrinity94.hingetimes.stories").also { Shadows.shadowOf(it).setCallingPackage(caller) }
     private fun Bundle.show() = "fresh ${getInt("fresh")} failed ${getInt("failed")} feeds ${getInt("feeds")} late ${getBoolean("late")}"
