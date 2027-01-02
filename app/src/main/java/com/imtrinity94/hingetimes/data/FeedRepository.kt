@@ -62,7 +62,7 @@ class FeedRepository(context: Context) {
                     .put("fullText", it.fullText)
             )
         }
-        feedsFile.writeText(arr.toString())
+        replace(feedsFile, arr.toString())
     }
 
     fun loadProfiles(): List<Profile> = runCatching {
@@ -91,7 +91,19 @@ class FeedRepository(context: Context) {
     fun saveArticles(articles: List<Article>) {
         val arr = JSONArray()
         articles.forEach { arr.put(articleToJson(it)) }
-        articlesFile.writeText(arr.toString())
+        replace(articlesFile, arr.toString())
+    }
+
+    /** Changes the saved edition in one go, so an update and a change to the sources can't undo each other. */
+    fun editArticles(change: (List<Article>) -> List<Article>): List<Article> = synchronized(EDITING) {
+        change(loadArticles()).also(::saveArticles)
+    }
+
+    /** Writes beside the file and then swaps it in, so a home screen reading it never finds half a paper. */
+    private fun replace(file: File, text: String) = synchronized(EDITING) {
+        val next = File(file.path + ".new")
+        next.writeText(text)
+        if (!next.renameTo(file)) { file.writeText(text); next.delete() }
     }
 
     /** Starred stories are stored whole, so they stay after they drop out of the feeds. */
@@ -157,16 +169,16 @@ class FeedRepository(context: Context) {
         Discovered(Feed(feedUrl, title, site), parsed.items.take(3).map { it.title })
     }
 
-    /** Downloads every feed and returns the newest articles, newest first, plus the names of feeds that failed. */
-    suspend fun refresh(feeds: List<Feed>, perFeed: Int = 20, total: Int = 400): Pair<List<Article>, List<String>> =
+    /** Downloads every feed and returns the newest articles, newest first, plus the feeds that failed. */
+    suspend fun refresh(feeds: List<Feed>, perFeed: Int = 20, total: Int = 400): Pair<List<Article>, List<Feed>> =
         withContext(Dispatchers.IO) {
-            val errors = mutableListOf<String>()
+            val errors = mutableListOf<Feed>()
             val pages = Semaphore(4)
             val all = coroutineScope {
                 feeds.map { feed ->
                     async {
                         runCatching { fetchFeed(feed, perFeed, pages) }
-                            .onFailure { synchronized(errors) { errors += feed.title } }
+                            .onFailure { synchronized(errors) { errors += feed } }
                             .getOrDefault(emptyList())
                     }
                 }.awaitAll().flatten()
@@ -382,4 +394,6 @@ class FeedRepository(context: Context) {
             dek = o.optString("dek"), blocks = blocks,
         )
     }
+
+    private companion object { val EDITING = Any() }
 }

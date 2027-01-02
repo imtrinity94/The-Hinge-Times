@@ -7,10 +7,12 @@ import androidx.lifecycle.viewModelScope
 import com.imtrinity94.hingetimes.data.Article
 import com.imtrinity94.hingetimes.data.BulkList
 import com.imtrinity94.hingetimes.data.Discovered
+import com.imtrinity94.hingetimes.data.Edition
 import com.imtrinity94.hingetimes.data.Feed
 import com.imtrinity94.hingetimes.data.FeedRepository
 import com.imtrinity94.hingetimes.data.PictureTone
 import com.imtrinity94.hingetimes.data.Profile
+import com.imtrinity94.hingetimes.data.Updater
 import com.imtrinity94.hingetimes.ui.theme.BodyFont
 import com.imtrinity94.hingetimes.ui.theme.PaperTheme
 import kotlinx.coroutines.Dispatchers
@@ -99,7 +101,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         print(w)
     }
 
-    /** Makes a fetched edition the current one. */
+    /** Makes a fetched edition the current one. [Updater] has saved it already. */
     private fun print(w: Waiting) {
         val sameStories = w.articles.map { it.id } == _articles.value.map { it.id }
         _waiting.value = null
@@ -110,8 +112,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             setPage(0)
         }
         _updatedAt.value = w.fetchedAt
-        prefs.edit().putLong("updatedAt", w.fetchedAt).apply()
-        viewModelScope.launch(Dispatchers.IO) { repo.saveArticles(w.articles) }
     }
 
     private val _message = MutableStateFlow<String?>(null)
@@ -172,6 +172,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun openArticle(id: String) {
         showAll()
+        // A story tapped on the home screen can be one of those still waiting here.
+        if (_articles.value.none { it.id == id }) _waiting.value?.takeIf { w -> w.articles.any { it.id == id } }?.let(::print)
         showInProfile(id)
         _jumpTo.value = id
     }
@@ -274,6 +276,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             _articles.value = a
             _jumpTo.value?.let(::showInProfile)
             if (f.isNotEmpty()) refresh(asked = false)
+            // Updates a home screen asked for. The app's own are taken in by refresh.
+            Updater.editions.collect { if (!_refreshing.value && it !== received) receive(it, asked = false) }
         }
     }
 
@@ -335,32 +339,39 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      */
     private fun refresh(asked: Boolean = true, announce: Boolean = false) {
         if (_refreshing.value || _feeds.value.isEmpty()) return
-        val startedAt = System.currentTimeMillis()
         viewModelScope.launch {
             _refreshing.value = true
             try {
-                val feeds = _feeds.value
-                val (fetched, errors) = repo.refresh(feeds)
-                if (fetched.isNotEmpty()) {
-                    val open = _articles.value
-                    // A source that couldn't be reached keeps the stories it had, and one removed meanwhile stays out.
-                    val failed = feeds.filter { it.title in errors }.map { it.feedUrl }.toSet()
-                    val subscribed = _feeds.value.map { it.feedUrl }.toSet()
-                    val list = (fetched + open.filter { it.feedUrl in failed })
-                        .filter { it.feedUrl in subscribed }.sortedByDescending { it.dateMillis }
-                    val have = open.map { it.id }.toSet()
-                    val edition = Waiting(list, System.currentTimeMillis(), list.count { it.id !in have })
-                    // Straight into the paper only when nobody is reading: the front page is open, and the
-                    // reader asked for the update or hasn't touched the screen since it began.
-                    val undisturbed = !readerOpen && (asked || touchedAt < startedAt)
-                    if (open.isEmpty() || undisturbed) print(edition) else _waiting.value = edition
-                    if (announce && edition.fresh == 0 && errors.isEmpty()) _message.value = "No new stories"
+                val edition = Updater.start(getApplication(), _feeds.value).await()
+                if (edition.articles.isNotEmpty()) {
+                    val fresh = receive(edition, asked)
+                    if (announce && fresh == 0 && edition.failed.isEmpty()) _message.value = "No new stories"
                 }
-                if (errors.isNotEmpty()) _message.value = "Couldn't update: " + errors.joinToString(", ")
+                if (edition.failed.isNotEmpty()) _message.value = "Couldn't update: " + edition.failed.joinToString(", ") { it.title }
             } finally {
                 _refreshing.value = false
             }
         }
+    }
+
+    private var received: Edition? = null
+
+    /** Takes in a new edition, which is saved already. Returns how many of its stories the open one doesn't have. */
+    private fun receive(edition: Edition, asked: Boolean): Int {
+        received = edition
+        val open = _articles.value
+        val subscribed = _feeds.value.map { it.feedUrl }.toSet()
+        val list = edition.articles.filter { it.feedUrl in subscribed }
+        if (list.isEmpty()) return 0
+        val have = open.map { it.id }.toSet()
+        val w = Waiting(list, edition.fetchedAt, list.count { it.id !in have })
+        // Straight into the paper only when nobody is reading: the front page is open, and the
+        // reader asked for the update or hasn't touched the screen since it began.
+        val undisturbed = !readerOpen && (asked || touchedAt < edition.startedAt)
+        // Or when a story was tapped on the home screen that only the new edition has.
+        val wanted = _jumpTo.value?.let { id -> id !in have && list.any { it.id == id } } == true
+        if (open.isEmpty() || undisturbed || wanted) print(w) else _waiting.value = w
+        return w.fresh
     }
 
     fun discover(address: String) {
@@ -402,9 +413,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val list = _feeds.value + feed.copy(tone = tone, fullText = fullText)
         _feeds.value = list
         _discover.value = DiscoverState.Idle
-        viewModelScope.launch(Dispatchers.IO) { repo.saveFeeds(list) }
         showNewSources()
-        refresh()
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) { repo.saveFeeds(list) }
+            refresh()
+        }
     }
 
     private val _bulk = MutableStateFlow<BulkState>(BulkState.Idle)
@@ -470,13 +483,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 else w.articles.map { if (it.feedUrl == old.feedUrl) it.copy(source = newTitle) else it }
             )
         }
-        viewModelScope.launch(Dispatchers.IO) {
-            repo.saveFeeds(list)
-            repo.saveArticles(arts)
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) {
+                repo.saveFeeds(list)
+                repo.editArticles { saved ->
+                    if (urlChanged) saved.filterNot { it.feedUrl == old.feedUrl }
+                    else saved.map { if (it.feedUrl == old.feedUrl) it.copy(source = newTitle) else it }
+                }
+            }
+            if (urlChanged || fullText != old.fullText) refresh()
         }
         if (urlChanged) storeProfiles(_profiles.value.map { p -> if (old.feedUrl in p.feeds) p.copy(feeds = p.feeds - old.feedUrl + newUrl) else p })
         if (urlChanged && _onlySource.value == old.feedUrl) _onlySource.value = newUrl
-        if (urlChanged || fullText != old.fullText) refresh()
     }
 
     fun unsubscribe(feed: Feed) {
@@ -494,7 +512,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         setPage(0)
         viewModelScope.launch(Dispatchers.IO) {
             repo.saveFeeds(list)
-            repo.saveArticles(remaining)
+            repo.editArticles { saved -> saved.filterNot { it.feedUrl == feed.feedUrl } }
         }
     }
 }

@@ -2,6 +2,12 @@
 
 All notable changes to The Hinge Times. Newest first.
 
+## 0.18.0 — 2027-01-02
+
+- **Update from the home screen.** The Pitch home screen can now ask The Hinge Times for new stories, so you don't have to open the app first. This needs a version of Pitch that has the update option.
+- If a story is open in the app when that happens, it stays where it is and the new stories wait behind the usual notice.
+- Tapping a headline on the home screen opens it even when its edition is still waiting in the app.
+
 ## 0.17.2 — 2026-12-31
 
 - **The name is never cut off.** The Hinge Times at the top of the page is now fitted to the real width of its letters, on every screen and text size. The space above and below it follows its size.
