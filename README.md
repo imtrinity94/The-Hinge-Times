@@ -82,6 +82,7 @@ The paper keeps the everyday things to a plain tap, and puts the extras behind a
 | **Sources** | Your sources and profiles |
 | **All** and your profiles (under the masthead) | Switches the paper to one group of sources, or back to everything. Make profiles under **Sources → Profiles** |
 | **Update** | Fetches new stories from all your sources |
+| The Pitch home screen | Shows the latest headlines, and can fetch new stories without opening the app (from 0.18.0, with a version of Pitch that has the update option) |
 | **New stories · Show** (small notice at the bottom) | Brings in stories that arrived while you were reading |
 | Chrome (or any app) → **Share** → **The Hinge Times** | Finds that site's feed and asks whether to subscribe |
 | **Sources** | Add, edit or remove sources; **Read** next to a source shows only that site; **Add several at once** takes a pasted list of addresses or an OPML file |

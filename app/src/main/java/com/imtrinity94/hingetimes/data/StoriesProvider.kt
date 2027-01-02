@@ -9,10 +9,13 @@ import android.database.MatrixCursor
 import android.net.Uri
 import android.os.Bundle
 import com.imtrinity94.hingetimes.ui.theme.PaperTheme
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * Lets the Uppermost and Pitch home screens show the latest edition's headlines, read on the phone without the internet.
- * Read-only: titles, summaries, links, sources, dates and lead pictures of the front edition, and how the paper is set. Any other app gets nothing.
+ * Lets the Uppermost and Pitch home screens show the latest edition's headlines, and ask for a new edition.
+ * They can read titles, summaries, links, sources, dates and lead pictures of the front edition, and how the paper is set, and change none of it.
+ * Any other app gets nothing.
  */
 class StoriesProvider : ContentProvider() {
     override fun onCreate() = true
@@ -35,8 +38,31 @@ class StoriesProvider : ContentProvider() {
             putString("theme", theme.resolve(dark).name)
             putString("font", prefs.getString("font", null) ?: "TIMES")
             putFloat("textScale", prefs.getFloat("textScale", 1f))
+            putLong("updated", prefs.getLong("updatedAt", 0L))
         }
         return rows
+    }
+
+    /**
+     * "update" fetches new stories, as the Update button does, and answers once they are saved: "fresh" (new stories),
+     * "failed" (sources not reached) and "feeds" (sources in all). After 45 seconds it answers with "late" set and every
+     * source counted as failed; the update itself carries on.
+     */
+    override fun call(method: String, arg: String?, extras: Bundle?): Bundle? {
+        if (method != "update" || callingPackage !in LAUNCHERS) return null
+        val c = context ?: return null
+        val feeds = FeedRepository(c).loadFeeds()
+        if (feeds.isEmpty()) return answer(0, 0, 0)
+        val edition = runCatching { runBlocking { withTimeoutOrNull(45_000) { Updater.start(c, feeds).await() } } }
+            .getOrElse { return answer(0, feeds.size, feeds.size) }
+            ?: return answer(0, feeds.size, feeds.size).apply { putBoolean("late", true) }
+        return answer(edition.fresh, edition.failed.size, edition.feeds)
+    }
+
+    private fun answer(fresh: Int, failed: Int, feeds: Int) = Bundle().apply {
+        putInt("fresh", fresh)
+        putInt("failed", failed)
+        putInt("feeds", feeds)
     }
 
     override fun getType(uri: Uri): String? = null

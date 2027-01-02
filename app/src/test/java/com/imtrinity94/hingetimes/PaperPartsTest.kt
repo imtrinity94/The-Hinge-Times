@@ -92,6 +92,19 @@ class PaperPartsTest {
         assertTrue(PullQuotes.choose(paras.take(3)).isEmpty())
     }
 
+    @Test fun unreachedSourcesKeepTheirStories() {
+        fun feed(n: Int, title: String = "S$n") = com.imtrinity94.hingetimes.data.Feed("https://s$n/feed", title, "https://s$n")
+        fun story(id: String, n: Int, date: Long) = com.imtrinity94.hingetimes.data.Article(id, "https://s$n/feed", "S$n", id, "", date, "", emptyList())
+        val list = com.imtrinity94.hingetimes.data.newEdition(
+            fetched = listOf(story("new", 1, 30), story("gone", 3, 40)),
+            saved = listOf(story("old1", 1, 10), story("old2", 2, 35)),
+            failed = listOf(feed(2)),
+            sources = listOf(feed(1, "Renamed"), feed(2)),
+        )
+        assertEquals(listOf("old2", "new"), list.map { it.id })
+        assertEquals(listOf("S2", "Renamed"), list.map { it.source })
+    }
+
     @Test fun sentences() {
         val t = "It rained. Then the light came. Everyone cheered."
         assertEquals("Then the light came.", t.substring(sentenceAt(t, 15)))
